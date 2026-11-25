@@ -1,0 +1,52 @@
+package dev.nomayd.app.ai
+
+import kotlinx.serialization.Serializable
+import com.google.firebase.ai.annotations.Generable
+import com.google.firebase.ai.annotations.Guide
+
+/**
+ * Structured-output schemas for the Menu Decoder, annotated for the Firebase AI
+ * KSP processor. These work for BOTH on-device (Gemini Nano) and cloud
+ * inference — the SDK translates them into constraints per backend.
+ *
+ * Rule: every @Generable data class needs an empty `companion object` so KSP
+ * can generate the `firebaseAISchema()` extension.
+ */
+
+@Serializable
+@Generable(description = "A restaurant menu decoded into traveler-friendly dishes")
+data class DecodedMenu(
+    @Guide(description = "BCP-47 code of the language the menu is written in, e.g. 'ja'")
+    val menuLanguage: String,
+    @Guide(description = "One short sentence describing the restaurant or menu type, empty if unknown")
+    val restaurantContext: String,
+    @Guide(description = "Every dish found on the menu, in menu order", minItems = 1)
+    val dishes: List<DecodedDish>
+)
+
+@Serializable
+@Generable(description = "One dish on the menu, translated and explained for a traveler")
+data class DecodedDish(
+    @Guide(description = "Dish name exactly as printed on the menu, verbatim")
+    val localName: String,
+    @Guide(description = "English name: translation if it exists, otherwise a faithful description like 'Grilled pork skewers'")
+    val englishName: String,
+    @Guide(description = "Romanized pronunciation of the local name for the traveler's language")
+    val romanized: String,
+    @Guide(description = "One or two sentences in English describing what this dish is")
+    val description: String,
+    @Guide(description = "Main ingredients in English, most important first")
+    val ingredients: List<String>,
+    @Guide(description = "Allergens present in this dish, empty list if none")
+    val allergens: List<String>,
+    @Guide(description = "Spice level: one of mild, medium, hot, very_hot")
+    val spiceLevel: String,
+    @Guide(description = "Dietary tags from: vegetarian, vegan, gluten_free, dairy_free, contains_meat, contains_seafood, raw")
+    val dietaryTags: List<String>,
+    @Guide(description = "Price exactly as printed on the menu, empty string if not shown")
+    val priceText: String,
+    @Guide(description = "Numeric price in the menu currency, 0 if unknown")
+    val priceValue: Double,
+    @Guide(description = "Confidence from 0.0 to 1.0 that this is a real dish read from the OCR text")
+    val confidence: Double
+)
