@@ -39,6 +39,7 @@ app/src/main/java/dev/nomayd/app/
 - **Backend API for your UI work:** docs/BACKEND_API.md
 - **Frontend screen-by-screen spec:** docs/FRONTEND_SPEC.md
 - **Settings page spec:** docs/SETTINGS_PAGE.md
+- **Account and backup decision:** docs/ACCOUNT_AND_BACKUP_DECISION.md
 - **Play/App Store readiness:** docs/STORE_GUIDELINES.md
 - **Firebase console steps (yours to do):** docs/FIREBASE_SETUP.md
 - **Build & run:** docs/BUILDING.md

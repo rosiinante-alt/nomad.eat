@@ -14,7 +14,10 @@ fallback needs it. Follow these steps in order, then drop the real file in.
 ## 2. Register the Android app
 
 1. In the project overview, click the **Android icon** to add an app.
-2. **Android package name**: `dev.nomayd.app`  ← must match exactly
+2. **Android package name**: `eat.nomad`  ← must match `applicationId` exactly
+   (the code *namespace* stays `dev.nomayd.app` — Firebase matches the
+   applicationId, not the package folder; when you download the real
+   google-services.json it will contain `eat.nomad` automatically)
 3. App nickname: `Nomayd`. Debug signing certificate: leave empty.
 4. Click **Register app**.
 5. On the "Download config file" step, click **Download google-services.json**.

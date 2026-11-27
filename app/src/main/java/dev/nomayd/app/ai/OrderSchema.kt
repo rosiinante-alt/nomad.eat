@@ -25,7 +25,9 @@ data class PoliteOrder(
     val shortEnglish: String,
     @Guide(description = "Two to four replies the waiter is most likely to say next, in the local language", minItems = 1, maxItems = 4)
     val likelyReplies: List<LikelyReply>
-)
+) {
+    companion object
+}
 
 @Serializable
 @Generable(description = "A reply the waiter might give after hearing the order")
@@ -36,4 +38,6 @@ data class LikelyReply(
     val romanized: String,
     @Guide(description = "English translation")
     val english: String
-)
+) {
+    companion object
+}

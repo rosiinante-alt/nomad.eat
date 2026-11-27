@@ -22,7 +22,9 @@ data class DecodedMenu(
     val restaurantContext: String,
     @Guide(description = "Every dish found on the menu, in menu order", minItems = 1)
     val dishes: List<DecodedDish>
-)
+) {
+    companion object
+}
 
 @Serializable
 @Generable(description = "One dish on the menu, translated and explained for a traveler")
@@ -47,6 +49,25 @@ data class DecodedDish(
     val priceText: String,
     @Guide(description = "Numeric price in the menu currency, 0 if unknown")
     val priceValue: Double,
+    @Guide(description = "Orderable choices under this dish when the menu lists sizes, proteins or portions with different prices (e.g. Egg/Chicken/Seafood fried rice). Empty list for single-price items.")
+    val variants: List<DishVariant>,
     @Guide(description = "Confidence from 0.0 to 1.0 that this is a real dish read from the OCR text")
     val confidence: Double
-)
+) {
+    companion object
+}
+
+@Serializable
+@Generable(description = "One purchasable option under a multi-price menu item")
+data class DishVariant(
+    @Guide(description = "Variant label exactly as printed, e.g. '鶏肉' or '大盛り'. Empty if only in English")
+    val localLabel: String,
+    @Guide(description = "English label for this option, e.g. 'Chicken', 'Large'")
+    val englishLabel: String,
+    @Guide(description = "Price for this option exactly as printed, empty if not shown")
+    val priceText: String,
+    @Guide(description = "Numeric price of this option, 0 if unknown")
+    val priceValue: Double
+) {
+    companion object
+}

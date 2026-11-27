@@ -38,3 +38,6 @@ checklist if we ever build iOS (the hackathon has a $3k Best iOS prize using App
 5. Children: app is general audience, not directed at children.
 6. Contact: repo issues / email.
 7. Changes: date-stamped.
+
+The MVP intentionally has no account. The rationale and post-hackathon Google
+backup plan are in `docs/ACCOUNT_AND_BACKUP_DECISION.md`.

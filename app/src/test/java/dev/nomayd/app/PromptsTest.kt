@@ -21,4 +21,11 @@ class PromptsTest {
         assertTrue(prompt.contains("x2"))
         assertTrue(prompt.contains("Japanese"))
     }
+
+    @Test
+    fun `decode prompt asks for multi-price variants`() {
+        val prompt = Prompts.decodeMenu("炒飯 卵 ¥700 / チキン ¥850", "ja")
+        assertTrue(prompt.contains("variants"))
+        assertTrue(prompt.contains("localLabel"))
+    }
 }

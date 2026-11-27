@@ -22,6 +22,7 @@ object Prompts {
         appendLine("- romanized: latin-letter pronunciation guide.")
         appendLine("- Fill ingredients, allergens, spiceLevel (mild|medium|hot|very_hot) and dietaryTags from culinary knowledge.")
         appendLine("- priceText: exactly as printed; priceValue: numeric, 0 if unknown.")
+        appendLine("- If one dish has several orderable options with different prices (Egg/Chicken/Seafood, S/M/L, per portion), fill variants (localLabel exactly as printed, englishLabel, priceText, priceValue). Empty list otherwise.")
         appendLine("- confidence: how sure you are this line is a dish and your reading is right (0.0-1.0). Drop garbage lines.")
         appendLine()
         appendLine("OCR TEXT:")

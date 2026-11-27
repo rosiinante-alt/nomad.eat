@@ -20,7 +20,8 @@ answer.source           // AiSource.ON_DEVICE (show ✈️ offline badge) or IN_
 
 `DecodedDish` fields: `localName, englishName, romanized, description,
 ingredients, allergens, spiceLevel, dietaryTags, priceText, priceValue,
-confidence`.
+variants (List<DishVariant>: localLabel, englishLabel, priceText, priceValue —
+multi-price menus: sizes/proteins/portions; empty = single price), confidence`.
 
 ## 2. Persist / list decoded menus
 
@@ -94,6 +95,45 @@ OnDeviceModel.warmUp()               // already called at app start
 ```kotlin
 Graph.phraseTranslator.translate("ありがとうございます", "ja", "en")
 ```
+
+## 8. Overlay / "layers" mode — translated pills on the photo
+
+The AI never invents coordinates. ML Kit gives real line boxes; `MenuAnchorer`
+matches each dish's printed name to those lines and samples the photo's own
+colors behind it (Compose port of the "eye-dropper" idea from the Lovable spec):
+
+```kotlin
+// 1) OCR with geometry
+val ocr = Graph.ocr.recognizeDetailed(bitmap, "ja")     // OcrResult(text, lines: List<OcrLine(text, Rect)>)
+val menu = Graph.menuDecoder.decode(ocr.text, "ja")
+
+// 2) Anchor every dish to the photo — normalized 0..1 boxes + sampled colors
+val anchored: List<AnchoredDish> = MenuAnchorer().anchor(bitmap, ocr, menu.value.dishes)
+anchored.forEach { a ->
+    a.box   // DishBox(left, top, right, bottom) normalized — null = not located (fall back to list mode)
+    a.style // StyleProfile(background: ARGB Int, ink: ARGB Int) — Color(a.style.background) in Compose
+}
+```
+
+UI pattern (Compose):
+- **Pill toggle** (Material3 `SingleChoiceSegmentedButtonRow`): Layers | List — one shared
+  `SelectionState` in the ViewModel so ticking a pill or a list row is the same selection.
+- **Layers**: `Box { Image(bitmap); ForEach(anchored) { pill positioned via box × Canvas size,
+  containerColor = style.background, contentColor = style.ink } }`; tap pill = same toggle as its row.
+- **Before/After**: overlay alpha crossfade or per-pill long-press reveals original OCR text.
+- Dishes with `variants` open a small variant sheet (bottom sheet listing `DishVariant`s);
+  the chosen label is spoken in the order:
+
+```kotlin
+OrderComposer.SelectedDish(
+    localName = "炒飯", englishName = "Fried rice", quantity = 1,
+    priceText = "¥850", variant = "チキン"      // → spoken as "fried rice — chicken"
+)
+```
+
+Style fields we deliberately do NOT ship from the backend: fontFamily/weight/textTransform/
+borderRadius/shadow. Typeface matching can't render on Android without bundling fonts, and shape/
+radius are local design tokens — see docs/LOVABLE_DECISIONS.md.
 
 ---
 

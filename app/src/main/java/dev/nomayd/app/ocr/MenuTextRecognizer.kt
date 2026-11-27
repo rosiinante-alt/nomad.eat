@@ -1,6 +1,7 @@
 package dev.nomayd.app.ocr
 
 import android.graphics.Bitmap
+import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -32,13 +33,32 @@ class MenuTextRecognizer {
     }
 
     /** Runs OCR and returns the recognized text, line by line. */
-    suspend fun recognize(bitmap: Bitmap, languageCode: String): String {
+    suspend fun recognize(bitmap: Bitmap, languageCode: String): String =
+        recognizeDetailed(bitmap, languageCode).text
+
+    /**
+     * Full OCR: text plus the exact pixel bounding box of every line.
+     * These boxes are the ground truth for overlay (layers) mode — the AI
+     * never guesses coordinates; MenuAnchorer matches dishes to lines.
+     */
+    suspend fun recognizeDetailed(bitmap: Bitmap, languageCode: String): OcrResult {
         val image = InputImage.fromBitmap(bitmap, 0)
         val text = recognizerFor(languageCode).process(image).await()
-        return text.text
+        val lines = text.textBlocks.flatMap { block ->
+            block.lines.mapNotNull { line ->
+                line.text.takeIf { it.isNotBlank() }?.let { OcrLine(it, line.boundingBox ?: Rect()) }
+            }
+        }
+        return OcrResult(text.text, lines)
     }
 
     fun close() {
         listOf(latin, japanese, korean, chinese).forEach { runCatching { it.close() } }
     }
 }
+
+/** One recognized line with its pixel rect on the source photo. */
+data class OcrLine(val text: String, val box: Rect)
+
+/** OCR output: full text (for the decoder prompt) + per-line geometry (for overlays). */
+data class OcrResult(val text: String, val lines: List<OcrLine>)

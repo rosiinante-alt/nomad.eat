@@ -15,7 +15,9 @@ class OrderComposer {
         val localName: String,
         val englishName: String,
         val quantity: Int,
-        val priceText: String = ""
+        val priceText: String = "",
+        /** Chosen DishVariant label (local or english), if the dish is multi-price. */
+        val variant: String? = null
     )
 
     suspend fun compose(
@@ -25,7 +27,8 @@ class OrderComposer {
         require(dishes.isNotEmpty()) { "No dishes selected" }
         val dishList = dishes.joinToString("\n") { d ->
             buildString {
-                append("- ${d.localName} (${d.englishName}) x${d.quantity}")
+                val name = if (d.variant.isNullOrBlank()) d.localName else "${d.localName} — ${d.variant}"
+                append("- $name (${d.englishName}) x${d.quantity}")
                 if (d.priceText.isNotBlank()) append(" — ${d.priceText}")
             }
         }

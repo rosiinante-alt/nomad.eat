@@ -3,6 +3,12 @@
 > **How to use:** Paste everything below the divider into Lovable as a single message,
 > and attach your UI screenshot references to the same message. The screenshots are
 > the primary visual target — the design system below is the fallback/floor.
+>
+> **⚠ SUPERSEDED (2026-11-27):** §4 design system (saffron/jade dark theme) and
+> §6.1 onboarding are retired. The live identity is the editorial carnet — see
+> `docs/BRAND_IDENTITY.md` (locked palette) and `docs/LOVABLE_ONBOARDING.md`
+> (tokens + wordmark + 6-page flow). The rest of this spec still applies, with
+> the new palette swapped in.
 
 ---
 

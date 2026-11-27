@@ -12,7 +12,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.nomayd.app"
+        applicationId = "eat.nomad"   // brand nomad.eat reversed; namespace stays dev.nomayd.app (imports unchanged)
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
         versionCode = 1
