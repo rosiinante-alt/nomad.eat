@@ -47,7 +47,7 @@ class OrderSpeaker(context: Context) {
         ) return false
 
         return suspendCancellableCoroutine { cont ->
-            val id = "nomayd-${System.nanoTime()}"
+            val id = "nomad-eat-${System.nanoTime()}"
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) {

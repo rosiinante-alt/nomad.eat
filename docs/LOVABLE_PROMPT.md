@@ -58,7 +58,7 @@ I am attaching UI screenshots I love. Use them **only as visual inspiration**: s
 
 **Stack:** Vite + React 19 + TypeScript (strict), Tailwind + shadcn/ui, framer-motion, lucide-react, Zustand for app state, `localforage`/IndexedDB for persistence. No Supabase, no auth, no real backend, no external API calls — this is a self-contained, fully-mockable device prototype.
 
-**Service layer = a mirror of the native Kotlin backend.** Create `src/nomayd/` with these exact typed contracts (so the Compose port is mechanical):
+**Service layer = a mirror of the native Kotlin backend.** Create `src/nomad.eat/` with these exact typed contracts (so the Compose port is mechanical):
 
 ```ts
 enum AiSource { ON_DEVICE, IN_CLOUD }
@@ -194,7 +194,7 @@ Add a **developer demo drawer** (long-press the logo anywhere, or `?demo=1`): bu
 2. Full happy path works end-to-end on a real Android phone Chrome: camera (or demo menu) → decode with materialization → tick dishes w/ quantities → review order (both modes) → karaoke TTS in `ja-JP` (real audio + word sync) → STT listening (or simulate) → reply card with "Say this" → conversation scrollback → history persistence after kill/relaunch.
 3. All 9 screens, all empty/loading/error states designed, all sheets/dialogs custom (zero native alert/confirm), bottom nav + back gesture semantics correct.
 4. Both themes, no console errors, no layout shift, 60fps animations on mid-range devices (respect reduced-motion).
-5. Typed service layer exported from `src/nomayd/` exactly as §5 so a Kotlin dev can diff it against `docs/BACKEND_API.md`.
+5. Typed service layer exported from `src/nomad.eat/` exactly as §5 so a Kotlin dev can diff it against `docs/BACKEND_API.md`.
 
 ## 10. Do NOT
 

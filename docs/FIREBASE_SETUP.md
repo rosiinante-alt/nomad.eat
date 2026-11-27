@@ -8,7 +8,7 @@ fallback needs it. Follow these steps in order, then drop the real file in.
 
 1. Go to https://console.firebase.google.com/ and sign in with your Google account.
 2. Click **Create a project** (or "Add project").
-3. Project name: `nomayd` (any name works).
+3. Project name: `Nomad-eat` (the current Firebase project is `nomad-eat`).
 4. Google Analytics: **disable** it (not needed) → **Create project**.
 
 ## 2. Register the Android app

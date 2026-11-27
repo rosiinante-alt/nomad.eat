@@ -74,7 +74,7 @@ window, Apache-2.0, links to repo + YouTube.
 ## Remaining tasks (owner: you)
 
 1. Firebase console steps (docs/FIREBASE_SETUP.md) — real `google-services.json`, AI Logic enabled, App Check debug token. **Blocking for the cloud-fallback half of the demo.**
-2. Create **public GitHub repo** `nomayd`, push, add repo URL to Devpost entry.
+2. Create **public GitHub repo** `nomad.eat`, push, add repo URL to Devpost entry.
 3. Register on Devpost + start a submission (deadline Nov 30 2:00 pm PT — submit 12h early).
 4. Demo device for on-device footage — tell me which phone so I can tune the Nano path.
 5. Optional extra Google model quota sprints are closed (last request Nov 25); free tier is enough per rules.
