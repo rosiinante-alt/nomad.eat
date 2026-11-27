@@ -35,7 +35,11 @@ app/src/main/java/dev/nomayd/app/
 └── Graph.kt   Service locator — the backend entry points
 ```
 
+- **Hackathon compliance checklist:** docs/HACKATHON_COMPLIANCE.md
 - **Backend API for your UI work:** docs/BACKEND_API.md
+- **Frontend screen-by-screen spec:** docs/FRONTEND_SPEC.md
+- **Settings page spec:** docs/SETTINGS_PAGE.md
+- **Play/App Store readiness:** docs/STORE_GUIDELINES.md
 - **Firebase console steps (yours to do):** docs/FIREBASE_SETUP.md
 - **Build & run:** docs/BUILDING.md
 - **Day-by-day plan:** docs/ROADMAP.md

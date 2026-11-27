@@ -3,6 +3,7 @@ package dev.nomayd.app
 import android.app.Application
 import com.google.firebase.Firebase
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.appcheck.appCheck
 
 /**
@@ -11,7 +12,8 @@ import com.google.firebase.appcheck.appCheck
  * Firebase is initialized from google-services.json at startup. In DEBUG builds
  * we install the App Check debug provider so cloud fallback inference works
  * during development (register the debug token in the Firebase console — see
- * docs/FIREBASE_SETUP.md). For release, swap in Play Integrity.
+ * docs/FIREBASE_SETUP.md; the hackathon rules accept debug tokens). Release
+ * builds use Play Integrity, which Google Play requires for store submission.
  */
 class NomaydApp : Application() {
 
@@ -19,7 +21,11 @@ class NomaydApp : Application() {
         super.onCreate()
         if (BuildConfig.DEBUG) {
             Firebase.appCheck.installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
+                DebugAppCheckProviderFactory.getInstance(),
+            )
+        } else {
+            Firebase.appCheck.installAppCheckProviderFactory(
+                PlayIntegrityAppCheckProviderFactory.getInstance(),
             )
         }
         Graph.init(this)

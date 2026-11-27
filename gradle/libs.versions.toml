@@ -16,6 +16,7 @@ firebaseAi = "18.2.0"
 firebaseAiOnDevice = "16.0.0-beta08"
 firebaseAiKspProcessor = "17.0.0"
 appcheckDebug = "20.1.0"
+appcheckPlayIntegrity = "20.1.0"
 googleServices = "4.4.2"
 junit = "4.13.2"
 
@@ -44,6 +45,7 @@ firebase-ai = { group = "com.google.firebase", name = "firebase-ai", version.ref
 firebase-ai-ondevice = { group = "com.google.firebase", name = "firebase-ai-ondevice", version.ref = "firebaseAiOnDevice" }
 firebase-ai-ksp-processor = { group = "com.google.firebase", name = "firebase-ai-ksp-processor", version.ref = "firebaseAiKspProcessor" }
 firebase-appcheck-debug = { group = "com.google.firebase", name = "firebase-appcheck-debug", version.ref = "appcheckDebug" }
+firebase-appcheck-playintegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity", version.ref = "appcheckPlayIntegrity" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

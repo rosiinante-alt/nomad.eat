@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.firebase.ai.ondevice)
     ksp(libs.firebase.ai.ksp.processor)
     implementation(libs.firebase.appcheck.debug)
+    implementation(libs.firebase.appcheck.playintegrity)
 
     testImplementation(libs.junit)
 }
