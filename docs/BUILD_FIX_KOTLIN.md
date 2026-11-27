@@ -13,8 +13,8 @@ Kotlin 2.0.21 and KSP `2.0.21-1.0.28`, so KSP failed before compiling app code.
 The version catalog now aligns the toolchain:
 
 - Kotlin: `2.4.0`
-- KSP: `2.3.12` (the newer KSP line is no longer encoded as a Kotlin-version
-  suffix)
+- KSP: `2.0.21-1.0.28` while this project remains on AGP `8.7.3`; newer KSP
+  releases call Android Gradle Plugin APIs that are unavailable in AGP 8.7.
 - Coroutines: `1.11.0`
 
 In Android Studio, use **Sync Project with Gradle Files**, then run the `app`
