@@ -1,7 +1,7 @@
 # Backend API — everything your UI can call
 
-All backend singletons live in `dev.nomayd.app.Graph` (initialized in
-`NomaydApp.onCreate`). Every pipeline is a `suspend fun` — call from
+All backend singletons live in `eat.nomad.app.Graph` (initialized in
+`NomadEatApp.onCreate`). Every pipeline is a `suspend fun` — call from
 `rememberCoroutineScope()` / `viewModelScope`.
 
 ---

@@ -1,4 +1,4 @@
-package dev.nomayd.app
+package eat.nomad.app
 
 import org.junit.Assert.assertTrue
 import org.junit.Test

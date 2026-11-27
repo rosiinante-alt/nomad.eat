@@ -5,7 +5,7 @@ checklist if we ever build iOS (the hackathon has a $3k Best iOS prize using App
 
 ## Google Play (policy as of 2026)
 
-| Area | Requirement | Nomayd status / action |
+| Area | Requirement | nomad.eat status / action |
 |---|---|---|
 | Target API | New apps must target **API 35** (Aug 2026 rule) | ✅ `targetSdk = 35`, compileSdk 35 |
 | Privacy policy | URL required in Play Console + in-app link | ❌ **Must host one** (GitHub Pages is fine). Link it from Settings → Privacy. |
@@ -18,7 +18,7 @@ checklist if we ever build iOS (the hackathon has a $3k Best iOS prize using App
 | Backup | `allowBackup` + `dataExtractionRules`: exclude `google-services.json`-derived prefs? (none on disk) keep default, but Room DB should be excluded from device-to-device transfer? Optional. | 🔧 set `fullBackupContent`/`dataExtractionRules` XML when app ships. |
 | Content rating | IARC questionnaire — no UGC/ads/violence → Everyone | ⚠️ fill at upload. |
 | UI/UX policy | No deceptive flows; functional back button; readable text; no broken states | covered by FRONTEND_SPEC states list. |
-| Metadata | Don't use “Gemini”/“Google” in app name or icon (Firebase brand guidelines allow “Built with Firebase AI Logic” text) | ✅ name is “Nomayd”. |
+| Metadata | Don't use “Gemini”/“Google” in app name or icon (Firebase brand guidelines allow “Built with Firebase AI Logic” text) | ✅ name is “nomad.eat”. |
 
 ## Apple App Store (if we ever submit)
 
@@ -29,7 +29,7 @@ checklist if we ever build iOS (the hackathon has a $3k Best iOS prize using App
 - Health claims get extra scrutiny — same disclaimer copy.
 - Offline-first story is actually an App Store *marketing* plus (“Privacy: nothing leaves your phone”).
 
-## Privacy policy skeleton (host at nomayd.github.io/nomayd/privacy.html)
+## Privacy policy skeleton (host at nomad-eat.github.io/nomad.eat/privacy.html)
 
 1. What we collect: **nothing** from you directly; no accounts, no ads, no analytics *(until proven otherwise)*.
 2. What leaves the device: only text extracted from menus you scan, sent to Google (Firebase AI Logic / Gemini API) **when cloud fallback is used**; you can disable cloud in Settings. Photos are processed on-device and not uploaded.

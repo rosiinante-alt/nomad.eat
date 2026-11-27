@@ -12,7 +12,7 @@
 ## Day 3–4 — Menu Decoder ✅ code done
 - [x] `ocr/MenuTextRecognizer.kt` — offline ML Kit OCR (Latin + Japanese + Korean + Chinese)
 - [x] `ai/DishSchema.kt` + `ai/MenuDecoder.kt` — OCR → structured translated menu
-- [x] `data/NomaydDatabase.kt` — decoded-menu history in Room
+- [x] `data/NomadEatDatabase.kt` — decoded-menu history in Room
 - [ ] **You:** camera capture screen → `Graph.ocr.recognize(...)` → `Graph.menuDecoder.decode(...)`
 
 ## Day 5 — Voice Order Mode ✅ code done

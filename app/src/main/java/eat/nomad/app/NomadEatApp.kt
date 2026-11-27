@@ -1,4 +1,4 @@
-package dev.nomayd.app
+package eat.nomad.app
 
 import android.app.Application
 import com.google.firebase.Firebase
@@ -15,7 +15,7 @@ import com.google.firebase.appcheck.appCheck
  * docs/FIREBASE_SETUP.md; the hackathon rules accept debug tokens). Release
  * builds use Play Integrity, which Google Play requires for store submission.
  */
-class NomaydApp : Application() {
+class NomadEatApp : Application() {
 
     override fun onCreate() {
         super.onCreate()

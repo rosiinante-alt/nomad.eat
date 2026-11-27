@@ -21,6 +21,15 @@ The fix isn't another respelling — it's making the two halves of the word
 
 ## 1. Name candidates + SEO verdict
 
+### Final identity decision
+
+The final mark is the **gold n/fork monogram on pine** supplied in
+`assets/brand/nomad-eat-monogram-final.png`. It is now the primary app identity.
+Use the detailed generated artwork for large editorial surfaces; use the flat
+vector launcher version in `app/src/main/res/drawable/ic_launcher_foreground.xml`
+for Android adaptive icons. The crossed fork/knife compass remains an
+exploratory/secondary mark only and should not replace the final monogram.
+
 | Name | Word math | SEO / search-ownability | Domain check |
 |---|---|---|---|
 | **nomad.eat** | nom + ad + **eat**, on a real Google-run TLD | Unique token; you rank #1 day one; domain itself contains exact "nomad" | ✅ `nomad.eat` shows no NS records — likely registrable right now |
@@ -82,7 +91,7 @@ pairs: Pine/E ✔, Espresso/E ✔, Cream-on-Pine ✔, Cream-on-Espresso ✔.
 Gold on Cream is legal only as hairlines, ornaments, stats ≥24px decorative.
 
 Type system (matches current screens):
-- **Wordmark / display**: Playfair Display Italic (the "Nomayd" script-look)
+- **Wordmark / display**: Playfair Display Italic (the editorial `nomad.eat` lockup)
 - **Kickers** (`LE CARNET`, `LE JOURNAL`): tracked caps, ~+140 letter-spacing, sans or small-caps serif
 - **UI body**: Inter/Geist (the "Skip to Menus", chips, metadata)
 - **Journal numerals**: old-style / text figures (the "01:17", 9/179/5) — keep, it's a signature
@@ -266,7 +275,7 @@ foil for large sizes only.
 ## 5. Rename mechanics (when you pick)
 
 - `applicationId` in `app/build.gradle.kts` is now `eat.nomad`; the Kotlin
-  namespace remains `dev.nomayd.app` so source packages do not need to move.
+  namespace remains `eat.nomad.app` so source packages do not need to move.
   Register `eat.nomad` as the Android app in Firebase and download a matching
   `google-services.json` before using cloud AI.
 - `docs/`, README title + `assets/icon.svg` swap

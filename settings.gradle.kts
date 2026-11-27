@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nomayd"
+rootProject.name = "nomad.eat"
 include(":app")

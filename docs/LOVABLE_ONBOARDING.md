@@ -1,13 +1,14 @@
 # Lovable One-Shot Prompt — nomad.eat Carnet Onboarding (supersedes LOVABLE_PROMPT.md §4 + §6.1)
 
 > **How to use:** paste everything below the divider into Lovable as one message,
-> attach `Gemini_Generated_Image_…png` (the foil seal) + `docs/brand/wordmark-serif.svg`
+> attach `assets/brand/nomad-eat-monogram-final.png` (the final monogram artwork)
+> + `docs/brand/wordmark-serif.svg`
 > as visual references. This replaces the onboarding and design-system sections of
 > the old v1 prompt; the app screens (scan → order → journal) stay as built.
 
 ---
 
-Restyle the **first-run onboarding** of the app (prototype formerly "Nomayd", now branded **nomad.eat**) into "Le Carnet de Voyage": a leather billbook / fine-dining menu folder. The user is being seated at a table, not walking through a product tour. Editorial print design — Playfair Display + Inter, gold foil hairlines on cream paper, deep pine green, espresso leather. It must look like a real restaurant menu typeset by an art director, not a gradient SaaS tour.
+Restyle the **first-run onboarding** of the app (now branded **nomad.eat**) into "Le Carnet de Voyage": a leather billbook / fine-dining menu folder. The user is being seated at a table, not walking through a product tour. Editorial print design — Playfair Display + Inter, gold foil hairlines on cream paper, deep pine green, espresso leather. It must look like a real restaurant menu typeset by an art director, not a gradient SaaS tour.
 
 ## 1. Design tokens (apply as Tailwind theme — these supersede v1 §4)
 
@@ -47,7 +48,7 @@ framer-motion: pages are a horizontal swipe/drag pager. Turning = the top-right 
 ## 5. Page 1 — Cover (LE CARNET)
 
 Vertical rhythm inside the paper, generous air (justify-center, gaps ~34px):
-1. The plate-fork seal (attached reference) as a 56px inline SVG, centered.
+1. The final gold n/fork monogram (attached reference; use the flat vector treatment, not the full-resolution textured PNG) as a 56px inline SVG, centered.
 2. `LE CARNET` — Inter 11px, letter-spacing .18em, pine, inside a 1px-gold rounded pill.
 3. **`nomad.eat`** cover lockup at `clamp(44px, 13vw, 64px)` with the SVG plate-dot, centered.
 4. 1px gold rule, 96px wide, centered.

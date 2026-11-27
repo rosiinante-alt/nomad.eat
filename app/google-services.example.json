@@ -1,0 +1,30 @@
+{
+  "_comment": "DUMMY config so the project compiles before Firebase setup. Replace with the real file downloaded from the Firebase console (Project settings > Your apps > Android app eat.nomad).",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "nomayd-dummy",
+    "storage_bucket": "nomayd-dummy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "android_client_info": {
+          "package_name": "eat.nomad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDUMMY_KEY_REPLACE_ME_0000000000000"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

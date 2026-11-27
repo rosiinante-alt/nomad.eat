@@ -1,17 +1,17 @@
-package dev.nomayd.app
+package eat.nomad.app
 
 import android.content.Context
 import androidx.room.Room
-import dev.nomayd.app.ai.MenuDecoder
-import dev.nomayd.app.ai.OnDeviceModel
-import dev.nomayd.app.ai.OrderComposer
-import dev.nomayd.app.ai.ReplyInterpreter
-import dev.nomayd.app.data.MenuDao
-import dev.nomayd.app.data.NomaydDatabase
-import dev.nomayd.app.ocr.MenuTextRecognizer
-import dev.nomayd.app.speech.OrderSpeaker
-import dev.nomayd.app.speech.WaiterListener
-import dev.nomayd.app.translate.PhraseTranslator
+import eat.nomad.app.ai.MenuDecoder
+import eat.nomad.app.ai.OnDeviceModel
+import eat.nomad.app.ai.OrderComposer
+import eat.nomad.app.ai.ReplyInterpreter
+import eat.nomad.app.data.MenuDao
+import eat.nomad.app.data.NomadEatDatabase
+import eat.nomad.app.ocr.MenuTextRecognizer
+import eat.nomad.app.speech.OrderSpeaker
+import eat.nomad.app.speech.WaiterListener
+import eat.nomad.app.translate.PhraseTranslator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,7 +42,7 @@ object Graph {
 
     fun init(context: Context) {
         appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        menuDao = Room.databaseBuilder(context, NomaydDatabase::class.java, "nomayd.db")
+        menuDao = Room.databaseBuilder(context, NomadEatDatabase::class.java, "nomad_eat.db")
             .fallbackToDestructiveMigration()
             .build()
             .menuDao()

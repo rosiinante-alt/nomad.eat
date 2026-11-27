@@ -64,7 +64,7 @@ say English), show the Devpost-required footage of the app actually running.
 
 ## Devpost text description — skeleton
 
-Name: **Nomayd — order any menu, in any language, out loud, even offline**.
+Name: **nomad.eat — order any menu, in any language, out loud, even offline**.
 One paragraph pitch → “How it uses Firebase AI Logic” (PREFER_ON_DEVICE, Nano↔Flash, KSP structured
 output, App Check, model status API) → “Architecture & why we split workloads” (privacy: menu photos
 never leave the device; latency; cost; offline resilience in planes/subways/rural Asia) →

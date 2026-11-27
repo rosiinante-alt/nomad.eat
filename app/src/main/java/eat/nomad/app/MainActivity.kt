@@ -1,4 +1,4 @@
-package dev.nomayd.app
+package eat.nomad.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -42,7 +42,7 @@ private fun PlaceholderBody(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Nomayd — backend wired, UI to come", style = MaterialTheme.typography.titleMedium)
+        Text("nomad.eat — backend wired, UI to come", style = MaterialTheme.typography.titleMedium)
     }
 }
 

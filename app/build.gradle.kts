@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.nomayd.app"
+    namespace = "eat.nomad.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "eat.nomad"   // brand nomad.eat reversed; namespace stays dev.nomayd.app (imports unchanged)
+        applicationId = "eat.nomad"   // brand nomad.eat reversed; namespace stays eat.nomad.app (imports unchanged)
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
         versionCode = 1

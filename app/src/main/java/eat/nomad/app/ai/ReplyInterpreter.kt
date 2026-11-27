@@ -1,4 +1,4 @@
-package dev.nomayd.app.ai
+package eat.nomad.app.ai
 
 import kotlinx.serialization.Serializable
 import com.google.firebase.ai.annotations.Generable

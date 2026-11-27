@@ -48,6 +48,6 @@ A mocked PWA satisfies neither. Decision rules:
 | `speechSynthesis`, word-boundary karaoke | `TextToSpeech` + `UtteranceProgressListener` (word sync needs TTS `onRangeStart` API 35+; sentence-level now, 🔌 later) |
 | `SpeechRecognition` | `SpeechRecognizer` (already `WaiterListener`) |
 | `getUserMedia` viewfinder | CameraX (already declared) |
-| IndexedDB / localforage | Room (already `NomaydDatabase`) |
+| IndexedDB / localforage | Room (already `NomadEatDatabase`) |
 | framer-motion | Compose animation / `AnimatedVisibility` |
 | Tailwind + shadcn | Material 3 + the locked brand palette (`docs/BRAND_IDENTITY.md` §2) |

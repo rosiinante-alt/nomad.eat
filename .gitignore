@@ -11,7 +11,7 @@ captures/
 # Firebase config — real file is machine-specific, never commit it.
 # (A clearly-marked DUMMY google-services.json ships so the project compiles
 #  before Firebase setup; replace it and then decide whether to ignore it.)
-# app/google-services.json
+app/google-services.json
 
 # Keystores
 *.jks

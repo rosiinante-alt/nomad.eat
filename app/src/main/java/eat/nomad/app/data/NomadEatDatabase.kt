@@ -1,4 +1,4 @@
-package dev.nomayd.app.data
+package eat.nomad.app.data
 
 import androidx.room.Dao
 import androidx.room.Database
@@ -41,6 +41,6 @@ interface MenuDao {
 }
 
 @Database(entities = [MenuRecord::class], version = 1, exportSchema = false)
-abstract class NomaydDatabase : RoomDatabase() {
+abstract class NomadEatDatabase : RoomDatabase() {
     abstract fun menuDao(): MenuDao
 }

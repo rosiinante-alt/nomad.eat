@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Nomayd
+# nomad.eat
 
 Offline Travel Companion & Menu Translator — built for #BuildHybridAI 2026 with
 [Firebase AI Logic](https://firebase.google.com/docs/ai-logic) hybrid inference.
@@ -26,7 +26,7 @@ offline path.
 ## Layout
 
 ```
-app/src/main/java/dev/nomayd/app/
+app/src/main/java/eat/nomad/app/
 ├── ai/        Hybrid AI: model factory, prompts, MenuDecoder, OrderComposer, ReplyInterpreter
 ├── ocr/       Offline ML Kit menu OCR
 ├── speech/    TTS (OrderSpeaker) + on-device STT (WaiterListener)

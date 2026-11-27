@@ -1,4 +1,4 @@
-package dev.nomayd.app.ocr
+package eat.nomad.app.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Rect

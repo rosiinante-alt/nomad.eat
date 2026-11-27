@@ -5,7 +5,7 @@ leather folder a waiter hands you) and onboarding is **being seated at the
 table**. Everything below rides that metaphor without ever hiding the
 function — a first-time user should know what the app does by page 2.
 
-Current state (screens): cover "LE CARNET / Nomayd", page-turn gesture, 6 dots,
+Current state (screens): cover "LE CARNET / nomad.eat", page-turn gesture, 6 dots,
 "Skip to Menus" pill, then LE JOURNAL home. Keep all of that; the spec refines
 it. **Replace every "Nomayd" with the `nomad.eat` serif lockup**
 (`docs/brand/wordmark-serif.svg`).
@@ -18,8 +18,10 @@ it. **Replace every "Nomayd" with the `nomad.eat` serif lockup**
   this rule — keep it, it reads as the fold of a menu).
 - Inner pages = small lockup top-left (it replaces the current `Nomayd` on
   Journal).
-- App icon = the plate-fork seal **on pine** (`docs/brand/icon-plate-fork-pine.svg`);
-  espresso-ground version demoted to secondary/chrome use.
+- App icon = the final **gold n/fork monogram on pine** supplied at
+  `assets/brand/nomad-eat-monogram-final.png`; the flat adaptive-icon vector is
+  `app/src/main/res/drawable/ic_launcher_foreground.xml`. The detailed
+  plate-fork seal is now a secondary editorial illustration only.
 - **Foil animation**: on first cover appearance, the gold plate-dot gets a
   one-time specular sweep (a 2s shine across the foil) — the "gold stamping"
   moment. Never again after first install.

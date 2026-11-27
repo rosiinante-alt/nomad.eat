@@ -1,4 +1,4 @@
-package dev.nomayd.app.speech
+package eat.nomad.app.speech
 
 import android.content.Context
 import android.content.Intent

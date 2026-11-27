@@ -1,11 +1,11 @@
-package dev.nomayd.app.visual
+package eat.nomad.app.visual
 
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
-import dev.nomayd.app.ai.DecodedDish
-import dev.nomayd.app.ocr.OcrLine
-import dev.nomayd.app.ocr.OcrResult
+import eat.nomad.app.ai.DecodedDish
+import eat.nomad.app.ocr.OcrLine
+import eat.nomad.app.ocr.OcrResult
 
 /**
  * Overlay ("layers") mode support: glue decoded dishes onto the original menu

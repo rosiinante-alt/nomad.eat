@@ -1,4 +1,4 @@
-package dev.nomayd.app.ai
+package eat.nomad.app.ai
 
 /**
  * Prompt templates. Kept as pure functions so they are unit-testable and easy

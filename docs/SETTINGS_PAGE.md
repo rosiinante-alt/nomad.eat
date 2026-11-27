@@ -48,7 +48,7 @@ Single scrollable list, Material 3, sections with headers. Each row: icon, title
 - **Where your data goes** explainer page: photos are never uploaded (OCR on-device); cloud fallback sends only menu *text*; voice is transcribed on-device; no accounts, no ads, no analytics (unless we add Crashlytics — then disclose it). ✅ static text
 
 ### 6. Privacy & permissions
-- **Privacy policy** (opens `https://nomayd.dev/privacy` or GitHub Pages) 🔗 *you must host one — required by both stores*
+- **Privacy policy** (opens `https://nomad.eat/privacy` or GitHub Pages) 🔗 *you must host one — required by both stores*
 - **Camera permission** — status + “Manage in system settings” deep link 🔌 (intent)
 - **Microphone permission** — same 🔌
 - **Data Safety summary** link (Play) — mirrors the explainer above
@@ -64,7 +64,7 @@ Single scrollable list, Material 3, sections with headers. Each row: icon, title
 
 ### 8. About & support
 - Version + build number (use `BuildConfig`) ✅
-- “How Nomayd works” (3-panel explainer: OCR → hybrid AI → voice) — doubles as hackathon judging fodder
+- “How nomad.eat works” (3-panel explainer: OCR → hybrid AI → voice) — doubles as hackathon judging fodder
 - Report a problem / GitHub issues link
 - Rate on Play / What's new
 - **#BuildHybridAI badge** (“Built with Firebase AI Logic” — respects Firebase branding rules; don't use Gemini/Google logos as app branding)

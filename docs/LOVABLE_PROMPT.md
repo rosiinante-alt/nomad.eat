@@ -1,4 +1,4 @@
-# Lovable One-Shot Prompt — Nomayd Android UI Prototype
+# Lovable One-Shot Prompt — nomad.eat Android UI Prototype
 
 > **How to use:** Paste everything below the divider into Lovable as a single message,
 > and attach your UI screenshot references to the same message. The screenshots are
@@ -12,7 +12,7 @@
 
 ---
 
-Build **Nomayd** — the complete, pixel-perfect UI prototype of a native Android app. Nomayd is an offline-first travel companion and menu translator: you point your camera at a menu in a language you can't read, tick the dishes you want, press one button, and your phone politely orders them out loud in the local language while showing on-screen exactly what it's saying. It works in airplane mode, powered by hybrid on-device AI (Gemini Nano on-device, cloud Gemini as fallback).
+Build **nomad.eat** — the complete, pixel-perfect UI prototype of a native Android app. nomad.eat is an offline-first travel companion and menu translator: you point your camera at a menu in a language you can't read, tick the dishes you want, press one button, and your phone politely orders them out loud in the local language while showing on-screen exactly what it's saying. It works in airplane mode, powered by hybrid on-device AI (Gemini Nano on-device, cloud Gemini as fallback).
 
 This is currently a hackathon project (#BuildHybridAI 2026). The entire Kotlin backend already exists. What you are building is the **full UI layer as a mobile-first, installable PWA (React + TypeScript + Vite + Tailwind + shadcn/ui + framer-motion + lucide-react)** that behaves exactly like the production Android app: it must feel like native Material You / Material 3 Android — not like a website. A demo judge will run it on a real phone browser. Everything below must actually work with real browser APIs and a typed mock service layer that mirrors the native backend 1:1 (interface names included), so this prototype can later be ported to Jetpack Compose with zero redesign.
 
@@ -83,7 +83,7 @@ interface HeardReply {
   suggestedResponseRomanized?: string; suggestedResponseEnglish?: string;
 }
 
-// Mirrors dev.nomayd.app.Graph
+// Mirrors eat.nomad.app.Graph
 const Graph = {
   ocr:            { recognize(img, langHint): Promise<string> },      // simulated OCR pass
   menuDecoder:    { decode(ocrText, langHint): Promise<AiAnswer<DecodedMenu>> },
@@ -113,7 +113,7 @@ const Graph = {
 Navigation: **4-tab Material bottom nav — Scan · Menus · Order · Phrasebook — with Settings as a top-right avatar/gear on Home.** Every screen gets a scroll-aware collapsing top bar (large title → inline). Deep-link state via router (each screen also reachable/resizable in the URL for QA).
 
 ### 6.1 Splash + First-run onboarding (4 steps, skippable after first run)
-1. Splash: Nomayd logotype (travel-stamp motif), lantern-glow animation, 900ms.
+1. Splash: nomad.eat logotype (travel-stamp motif), lantern-glow animation, 900ms.
 2. "Where are you?" — pick destination **Local language** (searchable grid with flags + country art) and **My language**.
 3. **On-device AI card:** live-style `OnDeviceModel.status()` UI — Available (✓ jade), Downloadable (tap → animated 0-100% progress with size chip "≈1.9 GB", cancellable), Downloading (pause/resume), Unavailable (explain cloud fallback politely). Copy emphasizes: *"Your menu, your phone. No internet required."*
 4. Permission primers: gorgeous custom pre-permission sheets for Camera ("to read menus") and Microphone ("to speak & hear your order"), requested lazily at first use, never at launch. Include a "Skip for demo" that routes to demo menus.

@@ -1,4 +1,4 @@
-package dev.nomayd.app.translate
+package eat.nomad.app.translate
 
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
