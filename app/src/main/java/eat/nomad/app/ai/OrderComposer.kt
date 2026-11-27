@@ -1,6 +1,7 @@
 package eat.nomad.app.ai
 
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.InferenceSource
 
 /**
  * Voice Order Mode, step 1: the user ticks dishes, presses "Order",
@@ -39,6 +40,6 @@ class OrderComposer {
         return AiAnswer(order, sourceOf(response.response.inferenceSource))
     }
 
-    private fun sourceOf(s: com.google.firebase.ai.type.InferenceSource?) =
+    private fun sourceOf(s: InferenceSource?) =
         if (HybridAi.isOnDevice(s)) AiSource.ON_DEVICE else AiSource.IN_CLOUD
 }

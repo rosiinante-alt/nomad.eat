@@ -6,7 +6,7 @@ import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.ai.type.InferenceSource
+import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.flow.Flow

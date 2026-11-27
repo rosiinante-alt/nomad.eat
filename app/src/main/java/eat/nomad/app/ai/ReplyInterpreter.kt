@@ -3,6 +3,7 @@ package eat.nomad.app.ai
 import kotlinx.serialization.Serializable
 import com.google.firebase.ai.annotations.Generable
 import com.google.firebase.ai.annotations.Guide
+import com.google.firebase.ai.type.PublicPreviewAPI
 
 /**
  * Voice Order Mode, step 2 (conversation loop): the waiter answered —

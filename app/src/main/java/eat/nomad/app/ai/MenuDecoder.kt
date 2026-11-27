@@ -1,6 +1,7 @@
 package eat.nomad.app.ai
 
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.InferenceSource
 
 /**
  * Menu Decoder pipeline: raw OCR text -> structured, translated menu.
@@ -22,6 +23,6 @@ class MenuDecoder {
         return AiAnswer(menu, sourceOf(response.response.inferenceSource))
     }
 
-    private fun sourceOf(s: com.google.firebase.ai.type.InferenceSource?) =
+    private fun sourceOf(s: InferenceSource?) =
         if (HybridAi.isOnDevice(s)) AiSource.ON_DEVICE else AiSource.IN_CLOUD
 }

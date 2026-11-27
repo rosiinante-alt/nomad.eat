@@ -1,5 +1,6 @@
 package eat.nomad.app
 
+import eat.nomad.app.ai.Prompts
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
