@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import eat.nomad.app.ai.AiErrors
 import eat.nomad.app.ai.AiSource
 import eat.nomad.app.ai.DecodedMenu
 import eat.nomad.app.ai.OnDeviceModel
@@ -56,6 +57,7 @@ import eat.nomad.app.ui.OrderScreen
 import eat.nomad.app.ui.Screen
 import eat.nomad.app.ui.ShowToWaiterScreen
 import eat.nomad.app.ui.SpeakScreen
+import eat.nomad.app.ui.SpeakUiState
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -90,6 +92,7 @@ private fun AppContent() {
     var error by remember { mutableStateOf<String?>(null) }
     var modelState by remember { mutableStateOf<OnDeviceModelState>(OnDeviceModelState.Unavailable) }
     var languageHint by remember { mutableStateOf("ja") }
+    val speakState = remember { SpeakUiState() }
 
     LaunchedEffect(watcher) {
         watcher.start()
@@ -128,7 +131,7 @@ private fun AppContent() {
                         decodedBy = result.source.name
                     )
                 )
-            }.onFailure { error = it.message ?: "Could not decode this menu" }
+            }.onFailure { error = AiErrors.friendly(it) }
             busy = false
         }
     }
@@ -174,6 +177,7 @@ private fun AppContent() {
         val decoded = menu ?: return
         val chosen = selected.map { index -> decoded.dishes[index] to (quantities[index] ?: 1) }
         if (chosen.isEmpty()) return
+        speakState.reset()
         val offline = composeOffline(decoded.menuLanguage, chosen)
         if (offline != null) {
             // Deterministic, 100% offline composition: no cloud call at all.
@@ -208,7 +212,7 @@ private fun AppContent() {
                     )
                     answerSource = result.source
                     screen = Screen.ORDER
-                }.onFailure { error = it.message ?: "Could not compose the order" }
+                }.onFailure { error = AiErrors.friendly(it) }
                 busy = false
             }
         }
@@ -287,6 +291,7 @@ private fun AppContent() {
                 Screen.SPEAK -> SpeakScreen(
                     segments = styledSegments,
                     languageCode = menu?.menuLanguage ?: "ja",
+                    state = speakState,
                     onBack = { screen = Screen.ORDER },
                     onShowToWaiter = { screen = Screen.SHOW },
                     onListen = { screen = Screen.LISTEN }

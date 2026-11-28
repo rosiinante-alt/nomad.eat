@@ -31,9 +31,39 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
 
 ## Verified
 
-- `:app:testDebugUnitTest` — 16 tests green (order templates, totals, sentence
-  splitting, badge routing, demo-menu integrity, prompts).
+- `:app:testDebugUnitTest` — 22 tests green (order templates, totals, sentence
+  splitting, badge routing, demo-menu integrity, AI error messages, prompts).
 - `:app:assembleDebug` — builds an installable debug APK.
+- **Back-tested on an Android 17 emulator (API 37), full flow, no crashes:**
+  - Home → sample menu → tick dishes → quantity stepper → order composition
+    → total (`¥498 + ¥188 = ¥686`, correct) → speak → show to waiter → listen.
+  - The order was **spoken out loud in Japanese**: logcat shows
+    `Synthesis request for locale jpn-JPN` once per segment (4 segments, 4
+    requests), with the current line highlighted and a running timer.
+  - Returning from "Show to waiter" does **not** restart the order (verified:
+    the synthesis request count stays at 4).
+  - The badge flips ☁ Cloud → ◉ On-device as soon as the offline path answers.
+  - The hybrid path was exercised for real: the SDK tried on-device Nano
+    first (`ensureOnDeviceModelAvailable`), fell back to the cloud model, and
+    the cloud call returned `403 App attestation failed` because the App Check
+    debug token is not registered yet. The app shows a friendly, actionable
+    message and stays usable — see docs/FIREBASE_SETUP.md.
+  - Speech recognition path exercised: mic permission primer → recognizer
+    start → clean error (the emulator has no ja-JP language pack).
+  - Camera path exercised through permission, capture, and ML Kit's Japanese
+    OCR pipeline. The emulator's test scene contains no menu text, so the app
+    correctly returned “OCR text is empty — nothing to decode”; a real menu
+    photo is still needed to verify the scan-to-decoded-menu path end to end.
+  - Quantity/copy check: 2 × Oyako Chicken Bowl + 1 × Salad Set produced
+    `¥1184` and readable English punctuation; the one-each sample total is
+    `¥686`.
+
+## Known gaps (not bugs in the flow)
+
+- The cloud leg needs the App Check debug token registered (one console step).
+- The emulator has no Gemini Nano, so the on-device AI leg can only be proven
+  on a Nano device (Pixel 9+, Galaxy S25+) — that is where the ✈️ badge comes
+  from. The deterministic Japanese templates cover the demo everywhere else.
 
 ## Still open (next)
 

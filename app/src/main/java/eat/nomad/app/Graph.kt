@@ -28,8 +28,13 @@ object Graph {
     lateinit var appScope: CoroutineScope
         private set
 
-    lateinit var menuDao: MenuDao
-        private set
+    /** Built lazily so Application.onCreate stays cheap and the app shows up fast. */
+    val menuDao: MenuDao by lazy {
+        Room.databaseBuilder(appContext, NomadEatDatabase::class.java, "nomad_eat.db")
+            .fallbackToDestructiveMigration()
+            .build()
+            .menuDao()
+    }
 
     val menuDecoder = MenuDecoder()
     val orderComposer = OrderComposer()
@@ -40,12 +45,11 @@ object Graph {
     private var speaker: OrderSpeaker? = null
     private var listener: WaiterListener? = null
 
+    private lateinit var appContext: Context
+
     fun init(context: Context) {
+        appContext = context.applicationContext
         appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        menuDao = Room.databaseBuilder(context, NomadEatDatabase::class.java, "nomad_eat.db")
-            .fallbackToDestructiveMigration()
-            .build()
-            .menuDao()
 
         // Prepare the on-device model early so offline mode is ready on arrival.
         appScope.launch {

@@ -45,6 +45,24 @@ fallback needs it. Follow these steps in order, then drop the real file in.
 5. Check **App Check → APIs** tab: the "Firebase AI Logic" row must say
    **Enforced**. If it says Unenforced, enforce it there.
 
+### Fast path: the CLI
+
+The token printed in logcat can be registered straight from the terminal:
+
+```bash
+firebase appcheck:debugtokens:create <TOKEN> --project nomad-eat
+```
+
+The debug token is derived from the app id + the SHA of the **debug keystore**
+of the machine that built the app, so it is stable for every debug build made
+with the same `~/.android/debug.keystore`. A different machine (or a release
+build) produces a different token and needs its own entry.
+
+> Without a registered token the cloud fallback fails with
+> `403 App attestation failed`. The app shows a friendly message and the
+> offline path (deterministic order templates + on-device Nano) keeps working,
+> so this only affects the cloud leg.
+
 ## 5. Your test device (for the offline/on-device story)
 
 The on-device model (Gemini Nano via AICore) only exists on specific hardware.

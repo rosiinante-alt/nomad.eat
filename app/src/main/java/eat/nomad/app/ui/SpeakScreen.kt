@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 fun SpeakScreen(
     segments: List<Segment>,
     languageCode: String,
+    state: SpeakUiState,
     onBack: () -> Unit,
     onShowToWaiter: () -> Unit,
     onListen: () -> Unit
@@ -52,27 +53,29 @@ fun SpeakScreen(
     val scope = rememberCoroutineScope()
     val speaker = remember { Graph.orderSpeaker(context) }
 
-    var active by remember { mutableStateOf(-1) }
-    var stopped by remember { mutableStateOf(false) }
-    var elapsed by remember { mutableStateOf(0) }
+    val active = state.active
+    val started = state.started
+    val stopped = state.stopped
+    val voiceMissing = state.voiceMissing
+    val elapsed = state.elapsed
     var job by remember { mutableStateOf<Job?>(null) }
 
     val start: () -> Unit = {
-        active = -1
-        elapsed = 0
-        stopped = false
+        state.reset()
+        state.started = true
         job = scope.launch {
             for (index in segments.indices) {
-                active = index
+                state.active = index
                 val spoken = speaker.speak(segments[index].local, languageCode)
                 if (!spoken) {
                     // No voice installed for this language: hold the line on screen long
                     // enough to read it, then continue (same fallback as the web app).
+                    state.voiceMissing = true
                     delay(900 + segments[index].local.length * 120L)
                 }
                 delay(180)
             }
-            active = segments.size
+            state.active = segments.size
         }
     }
 
@@ -80,18 +83,25 @@ fun SpeakScreen(
         job?.cancel()
         job = null
         speaker.stop()
-        active = segments.size
-        stopped = true
+        state.active = segments.size
+        state.stopped = true
+    }
+
+    // Walking in here means "say it now" — start speaking straight away, but
+    // only the first time (coming back from "Show to waiter" must not restart).
+    LaunchedEffect(segments, languageCode) {
+        if (segments.isNotEmpty() && !state.started) start()
     }
 
     LaunchedEffect(active) {
         while (active in segments.indices) {
             delay(1000)
-            elapsed += 1
+            state.elapsed += 1
         }
     }
 
-    val finished = active >= segments.size
+    val finished = started && active >= segments.size
+    val speaking = active in segments.indices
     val highlighted = buildAnnotatedString {
         segments.forEachIndexed { index, segment ->
             val style = when {
@@ -118,7 +128,7 @@ fun SpeakScreen(
                 when {
                     stopped -> "Stopped"
                     finished -> "Finished"
-                    active >= 0 -> "Speaking to the waiter"
+                    speaking -> "Speaking to the waiter"
                     else -> "Ready to speak"
                 },
                 style = MaterialTheme.typography.titleMedium,
@@ -156,12 +166,24 @@ fun SpeakScreen(
 
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(onClick = { if (finished || stopped) start() else stop() }, modifier = Modifier.weight(1f)) {
-                Text(if (finished || stopped) "🔊 Say again" else "⏹ Stop")
+            Button(
+                onClick = { if (speaking) stop() else start() },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (speaking) "⏹ Stop" else "🔊 Say again")
             }
             OutlinedButton(onClick = onShowToWaiter, modifier = Modifier.weight(1f)) {
                 Text("Show to waiter")
             }
+        }
+
+        if (voiceMissing) {
+            Spacer(Modifier.height(10.dp))
+            MutedNote(
+                "No ${languageCode} voice is installed on this phone, so the order is shown " +
+                    "on screen instead of being spoken. Install the offline voice in " +
+                    "Settings › Accessibility › Text-to-speech output."
+            )
         }
 
         if (finished) {

@@ -9,6 +9,7 @@ import android.speech.SpeechRecognizer
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.Locale
 
 /** Events emitted while listening for the waiter's reply. */
 sealed interface Heard {
@@ -38,10 +39,16 @@ class WaiterListener(private val context: Context) {
      * transcript or error arrives. Call from a UI with mic permission granted.
      */
     fun listen(bcp47: String): Flow<Heard> = callbackFlow {
-        val recognizer = if (android.os.Build.VERSION.SDK_INT >= 31) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(context)
+        val recognizer = try {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            } else {
+                SpeechRecognizer.createSpeechRecognizer(context)
+            }
+        } catch (error: Throwable) {
+            trySend(Heard.Failed(-1, "On-device speech recognition is not available on this phone."))
+            close()
+            return@callbackFlow
         }
 
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -59,7 +66,7 @@ class WaiterListener(private val context: Context) {
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() = Unit
             override fun onError(error: Int) {
-                trySend(Heard.Failed(error, speechErrorText(error)))
+                trySend(Heard.Failed(error, speechErrorText(error, bcp47)))
                 close()
             }
 
@@ -88,11 +95,30 @@ class WaiterListener(private val context: Context) {
         }
     }
 
-    private fun speechErrorText(code: Int): String = when (code) {
-        SpeechRecognizer.ERROR_NO_MATCH -> "No speech heard"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech input"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission missing"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "Recognizer busy, retry"
-        else -> "Recognition error $code"
+    private fun speechErrorText(code: Int, bcp47: String): String {
+        val language = Locale.forLanguageTag(bcp47).displayLanguage.ifBlank { bcp47 }
+        return when (code) {
+            SpeechRecognizer.ERROR_NO_MATCH -> "I didn't catch that — try again."
+            SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech heard."
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is needed to hear the waiter."
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The recogniser is busy — try again in a moment."
+            SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "Too many requests — try again in a moment."
+            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                "Speech recognition needs a connection right now."
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE ->
+                "The $language speech pack isn't downloaded on this phone yet."
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ->
+                "This phone can't recognise $language speech."
+            SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT ->
+                "No speech recognition service is available on this phone."
+            ERROR_CANNOT_LISTEN_TO_DOWNLOADED_MODEL ->
+                "Download the offline speech model in Settings › Google voice typing."
+            else -> "Speech recognition failed (error $code)."
+        }
+    }
+
+    private companion object {
+        /** On-device recognizer: the downloaded model cannot be used. */
+        const val ERROR_CANNOT_LISTEN_TO_DOWNLOADED_MODEL = 15
     }
 }

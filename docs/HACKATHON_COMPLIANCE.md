@@ -28,7 +28,7 @@ that the submission is complete*. The pass/fail part is what this doc protects a
 | 1 | Gen AI app built with **Firebase AI Logic**, using **hybrid inference**: on-device when a local model is available, cloud fallback when it isn't | ✅ `HybridAi.kt` runs every call with `InferenceMode.PREFER_ON_DEVICE` + `GenerativeBackend.googleAI()` cloud fallback. Exactly the pattern requested. |
 | 2 | On-device inference on **at least one** platform: Android (Gemini Nano via AICore) · Web/Chrome (Gemini Nano) · iOS (Apple Foundation Models) | ✅ Android path via `firebase-ai-ondevice` + `firebase-ai-ksp-processor`. Must **show it running on a Nano-capable device** in the video — see “Evidence” below. |
 | 3 | **App Check enabled** (debug tokens accepted per rules) | ✅ Debug provider installed; Play Integrity now wired for release builds too. You still must complete the Firebase console steps (docs/FIREBASE_SETUP.md). |
-| 4 | **Public GitHub/GitLab repo** with an **open-source license**, where Firebase AI Logic is actually imported **and called** | ✅ Repo exists locally; LICENSE (Apache-2.0) added. ⚠️ **You must push it to a PUBLIC GitHub repo.** |
+| 4 | **Public GitHub/GitLab repo** with an **open-source license**, where Firebase AI Logic is actually imported **and called** | ✅ Public repo: https://github.com/rosiinante-alt/nomayd; Apache-2.0; Firebase AI Logic is imported and called. |
 | 5 | **Demo video, ≤3 minutes, public (YouTube)** showing the project working on the platform(s) it was built for; footage of the actual app on device | ⚠️ TODO — script below. |
 | 6 | **Text description** on the Devpost entry | ⚠️ TODO — draft material below. |
 | 7 | Project **new or significantly updated during the contest window** (mirrors cite “after Nov 11”; one cites Oct 30 — ours started Nov 20, 2026, safe either way) | ✅ Both commits are Nov 2026. Say so explicitly in the description. |
@@ -74,7 +74,7 @@ window, Apache-2.0, links to repo + YouTube.
 ## Remaining tasks (owner: you)
 
 1. Firebase console steps (docs/FIREBASE_SETUP.md) — real `google-services.json`, AI Logic enabled, App Check debug token. **Blocking for the cloud-fallback half of the demo.**
-2. Create **public GitHub repo** `nomad.eat`, push, add repo URL to Devpost entry.
+2. Add https://github.com/rosiinante-alt/nomayd to the Devpost entry.
 3. Register on Devpost + start a submission (deadline Nov 30 2:00 pm PT — submit 12h early).
 4. Demo device for on-device footage — tell me which phone so I can tune the Nano path.
 5. Optional extra Google model quota sprints are closed (last request Nov 25); free tier is enough per rules.

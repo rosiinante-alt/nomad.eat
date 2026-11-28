@@ -52,7 +52,7 @@ private fun japaneseSegments(items: List<Pair<DecodedDish, Int>>): List<Segment>
         segments += Segment(
             local = "${dish.localName}を${JP_COUNTERS[counterIndex]}${if (last) "。" else "、"}",
             romanized = "${dish.romanized} o ${JP_COUNTERS_ROMAN[counterIndex]}${if (last) "." else ","}",
-            english = "$qty × ${dish.englishName}"
+            english = "$qty × ${dish.englishName}${if (last) "." else ","}"
         )
     }
     segments += Segment("以上でお願いします。", "Ijō de onegai shimasu.", "That's all, thank you.")

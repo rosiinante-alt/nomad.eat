@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import eat.nomad.app.Graph
+import eat.nomad.app.ai.AiErrors
 import eat.nomad.app.ai.HeardReply
 import eat.nomad.app.speech.Heard
 import kotlinx.coroutines.launch
@@ -68,7 +69,7 @@ fun ListenScreen(
             error = null
             runCatching { Graph.replyInterpreter.interpret(text, languageName, orderedSummary) }
                 .onSuccess { reply = it.value }
-                .onFailure { error = it.message ?: "Could not interpret the reply" }
+                .onFailure { error = AiErrors.friendly(it) }
             busy = false
         }
     }

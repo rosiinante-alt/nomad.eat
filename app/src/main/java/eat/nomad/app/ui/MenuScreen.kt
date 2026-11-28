@@ -111,10 +111,19 @@ fun MenuScreen(
             }
         }
 
+        val itemCount = selected.sumOf { quantities[it] ?: 1 }
         Button(
             onClick = onOrder,
             enabled = selected.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
-        ) { Text("Order ${selected.size} dish${if (selected.size == 1) "" else "es"}") }
+        ) {
+            Text(
+                if (itemCount == selected.size) {
+                    "Order ${selected.size} dish${if (selected.size == 1) "" else "es"}"
+                } else {
+                    "Order ${selected.size} dish${if (selected.size == 1) "" else "es"} · $itemCount items"
+                }
+            )
+        }
     }
 }

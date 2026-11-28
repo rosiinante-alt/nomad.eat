@@ -53,6 +53,16 @@ class OrderTemplatesTest {
     }
 
     @Test
+    fun `english dish segments read as a list`() {
+        val segs = composeOffline("ja", listOf(dish("親子丼", english = "Oyako Chicken Bowl") to 2, dish("サラダセット", english = "Salad Set") to 1))!!
+        val english = segs.joinToString(" ") { it.english }
+        assertEquals(
+            "Excuse me, I'd like to order. 2 × Oyako Chicken Bowl, 1 × Salad Set. That's all, thank you.",
+            english
+        )
+    }
+
+    @Test
     fun `no template exists for unsupported languages so the ai path is used`() {
         assertNull(composeOffline("th", listOf(dish("ข้าวผัด") to 1)))
     }
