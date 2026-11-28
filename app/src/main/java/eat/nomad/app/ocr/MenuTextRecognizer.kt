@@ -49,7 +49,7 @@ class MenuTextRecognizer {
                 line.text.takeIf { it.isNotBlank() }?.let { OcrLine(it, line.boundingBox ?: Rect()) }
             }
         }
-        return OcrResult(text.text, lines)
+        return OcrResult(text.text, lines, languageCode)
     }
 
     fun close() {
@@ -61,4 +61,4 @@ class MenuTextRecognizer {
 data class OcrLine(val text: String, val box: Rect)
 
 /** OCR output: full text (for the decoder prompt) + per-line geometry (for overlays). */
-data class OcrResult(val text: String, val lines: List<OcrLine>)
+data class OcrResult(val text: String, val lines: List<OcrLine>, val script: String = "en")

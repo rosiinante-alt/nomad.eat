@@ -1,319 +1,191 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package eat.nomad.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
+import android.view.ViewGroup
+import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import eat.nomad.app.ai.AiErrors
-import eat.nomad.app.ai.AiSource
-import eat.nomad.app.ai.DecodedMenu
-import eat.nomad.app.ai.OnDeviceModel
-import eat.nomad.app.ai.OnDeviceModelState
-import eat.nomad.app.ai.OrderComposer
-import eat.nomad.app.ai.PoliteOrder
-import eat.nomad.app.data.MenuRecord
-import eat.nomad.app.data.demoMenu
-import eat.nomad.app.order.OrderStyle
-import eat.nomad.app.order.Segment
-import eat.nomad.app.order.applyStyle
-import eat.nomad.app.order.composeOffline
-import eat.nomad.app.order.orderTotal
-import eat.nomad.app.order.splitIntoSegments
-import eat.nomad.app.ui.ConnectionLabels
-import eat.nomad.app.ui.ConnectionMode
-import eat.nomad.app.ui.ConnectionStatus
-import eat.nomad.app.ui.HomeScreen
-import eat.nomad.app.ui.ListenScreen
-import eat.nomad.app.ui.MenuScreen
-import eat.nomad.app.ui.NetworkWatcher
-import eat.nomad.app.ui.OrderScreen
-import eat.nomad.app.ui.Screen
-import eat.nomad.app.ui.ShowToWaiterScreen
-import eat.nomad.app.ui.SpeakScreen
-import eat.nomad.app.ui.SpeakUiState
-import kotlinx.coroutines.launch
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import java.util.Locale
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import eat.nomad.app.web.NomadAssetHandler
+import eat.nomad.app.web.NomadBridge
 
+/**
+ * The app shell: a WebView hosting the Lovable frontend, byte-for-byte, with
+ * the native capabilities (camera OCR, AI decode, speech) behind the
+ * `Nomad` JavaScript bridge. All UI lives in the web layer; this class only
+ * wires the platform seams (permissions, file picker, asset serving).
+ */
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+
+    private lateinit var webView: WebView
+    private lateinit var bridge: NomadBridge
+
+    private var pendingCameraGrant: PermissionRequest? = null
+    private var pendingFileChooser: ValueCallback<Array<Uri>>? = null
+    private var micPermissionCallback: ((Boolean) -> Unit)? = null
+
+    private val cameraPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val request = pendingCameraGrant
+            pendingCameraGrant = null
+            if (granted) request?.grant(request.resources) else request?.deny()
+        }
+
+    private val micPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            micPermissionCallback?.invoke(granted)
+            micPermissionCallback = null
+        }
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
+            val callback = pendingFileChooser
+            pendingFileChooser = null
+            callback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { NomadEatTheme { AppContent() } }
-    }
-}
 
-@Composable
-private fun AppContent() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+        bridge = NomadBridge(this)
 
-    val history by Graph.menuDao.observeAll().collectAsState(emptyList())
-    val watcher = remember { NetworkWatcher(context) }
-    val online by watcher.online.collectAsState()
-    val pushedConnection by ConnectionStatus.state.collectAsState()
+        webView = WebView(this)
+        webView.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        webView.setBackgroundColor(0xFFFBF8F2.toInt()) // the Paris cream, no white flash
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
 
-    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-    var menu by remember { mutableStateOf<DecodedMenu?>(null) }
-    var answerSource by remember { mutableStateOf<AiSource?>(null) }
-    var segments by remember { mutableStateOf<List<Segment>>(emptyList()) }
-    var aiOrder by remember { mutableStateOf<PoliteOrder?>(null) }
-    var style by remember { mutableStateOf(OrderStyle.POLITE) }
-    var selected by remember { mutableStateOf(setOf<Int>()) }
-    var quantities by remember { mutableStateOf(mapOf<Int, Int>()) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var modelState by remember { mutableStateOf<OnDeviceModelState>(OnDeviceModelState.Unavailable) }
-    var languageHint by remember { mutableStateOf("ja") }
-    val speakState = remember { SpeakUiState() }
-
-    LaunchedEffect(watcher) {
-        watcher.start()
-        try {
-            kotlinx.coroutines.awaitCancellation()
-        } finally {
-            watcher.stop()
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            allowContentAccess = false
+            cacheMode = WebSettings.LOAD_DEFAULT
+            useWideViewPort = true
+            loadWithOverviewMode = true
         }
-    }
 
-    LaunchedEffect(Unit) {
-        modelState = runCatching { OnDeviceModel.status() }.getOrDefault(OnDeviceModelState.Unavailable)
-    }
+        val assetLoader = WebViewAssetLoader.Builder()
+            .setDomain(ASSET_DOMAIN)
+            .addPathHandler("/", NomadAssetHandler(this))
+            .build()
 
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
-        if (bitmap == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            busy = true
-            error = null
-            runCatching {
-                val text = Graph.ocr.recognize(bitmap, languageHint)
-                Graph.menuDecoder.decode(text, languageHint)
-            }.onSuccess { result ->
-                menu = result.value
-                answerSource = result.source
-                selected = emptySet()
-                quantities = emptyMap()
-                segments = emptyList()
-                aiOrder = null
-                screen = Screen.MENU
-                Graph.menuDao.insert(
-                    MenuRecord(
-                        menuLanguage = result.value.menuLanguage,
-                        restaurantContext = result.value.restaurantContext,
-                        menuJson = Json.encodeToString(result.value),
-                        decodedBy = result.source.name
-                    )
-                )
-            }.onFailure { error = AiErrors.friendly(it) }
-            busy = false
+        val shim = runCatching { assets.open("web-shim.js").bufferedReader().use { it.readText() } }.getOrNull().orEmpty()
+        // Modern WebView runs this before any page script; older builds inject on page start instead.
+        val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        if (documentStartSupported && shim.isNotEmpty()) {
+            WebViewCompat.addDocumentStartJavaScript(webView, shim, setOf("https://$ASSET_DOMAIN"))
         }
-    }
 
-    val requestCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) camera.launch(null) else error = "Camera access is needed to read a menu."
-    }
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                assetLoader.shouldInterceptRequest(request.url)
 
-    fun scan() {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            camera.launch(null)
-        } else {
-            requestCamera.launch(Manifest.permission.CAMERA)
-        }
-    }
-
-    fun loadDemo() {
-        menu = demoMenu()
-        answerSource = AiSource.ON_DEVICE
-        selected = emptySet()
-        quantities = emptyMap()
-        segments = emptyList()
-        aiOrder = null
-        error = null
-        screen = Screen.MENU
-    }
-
-    fun openSaved(record: MenuRecord) {
-        runCatching { Json.decodeFromString<DecodedMenu>(record.menuJson) }
-            .onSuccess {
-                menu = it
-                answerSource = if (record.decodedBy == AiSource.ON_DEVICE.name) AiSource.ON_DEVICE else AiSource.IN_CLOUD
-                selected = emptySet()
-                quantities = emptyMap()
-                segments = emptyList()
-                aiOrder = null
-                screen = Screen.MENU
-            }
-            .onFailure { error = "Could not open this saved menu" }
-    }
-
-    fun composeOrder() {
-        val decoded = menu ?: return
-        val chosen = selected.map { index -> decoded.dishes[index] to (quantities[index] ?: 1) }
-        if (chosen.isEmpty()) return
-        speakState.reset()
-        val offline = composeOffline(decoded.menuLanguage, chosen)
-        if (offline != null) {
-            // Deterministic, 100% offline composition: no cloud call at all.
-            segments = offline
-            aiOrder = null
-            answerSource = AiSource.ON_DEVICE
-            screen = Screen.ORDER
-        } else {
-            scope.launch {
-                busy = true
-                error = null
-                val languageName = Locale.forLanguageTag(decoded.menuLanguage).displayLanguage
-                    .ifBlank { decoded.menuLanguage }
-                runCatching {
-                    Graph.orderComposer.compose(
-                        chosen.map { (dish, qty) ->
-                            OrderComposer.SelectedDish(
-                                localName = dish.localName,
-                                englishName = dish.englishName,
-                                quantity = qty,
-                                priceText = dish.priceText
-                            )
-                        },
-                        languageName
-                    )
-                }.onSuccess { result ->
-                    aiOrder = result.value
-                    segments = splitIntoSegments(
-                        result.value.spokenLocal,
-                        result.value.spokenRomanized,
-                        result.value.spokenEnglish
-                    )
-                    answerSource = result.source
-                    screen = Screen.ORDER
-                }.onFailure { error = AiErrors.friendly(it) }
-                busy = false
-            }
-        }
-    }
-
-    val styledSegments = applyStyle(segments, style)
-    val total = menu?.let { decoded ->
-        orderTotal(selected.map { index -> decoded.dishes[index] to (quantities[index] ?: 1) })
-    }
-
-    val automaticMode = when {
-        !online -> ConnectionMode.OFFLINE
-        answerSource == AiSource.ON_DEVICE -> ConnectionMode.ON_DEVICE
-        answerSource == AiSource.IN_CLOUD -> ConnectionMode.CLOUD
-        modelState is OnDeviceModelState.Available -> ConnectionMode.ON_DEVICE
-        else -> ConnectionMode.CLOUD
-    }
-    val connection = pushedConnection ?: ConnectionLabels.of(automaticMode)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("nomad.eat", fontWeight = FontWeight.Bold) },
-                actions = { eat.nomad.app.ui.ConnectionBadge(connection) }
-            )
-        }
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)) {
-            when (screen) {
-                Screen.HOME -> HomeScreen(
-                    history = history,
-                    busy = busy,
-                    error = error,
-                    modelState = modelState,
-                    languageHint = languageHint,
-                    onLanguageHint = { languageHint = it },
-                    onScan = ::scan,
-                    onDemo = ::loadDemo,
-                    onOpen = ::openSaved,
-                    onDownloadModel = {
-                        scope.launch {
-                            runCatching { OnDeviceModel.download().collect { } }
-                            modelState = runCatching { OnDeviceModel.status() }
-                                .getOrDefault(OnDeviceModelState.Unavailable)
-                        }
-                    }
-                )
-
-                Screen.MENU -> menu?.let { decoded ->
-                    MenuScreen(
-                        menu = decoded,
-                        selected = selected,
-                        quantities = quantities,
-                        source = answerSource,
-                        onBack = { screen = Screen.HOME },
-                        onToggle = { index ->
-                            selected = if (index in selected) selected - index else selected + index
-                        },
-                        onQuantity = { index, qty -> quantities = quantities + (index to qty.coerceIn(1, 9)) },
-                        onOrder = { composeOrder() }
-                    )
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                if (request.url.host == ASSET_DOMAIN) return false // our own origin
+                // Anything off-origin (links shared into the journal, etc.) opens outside the app.
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                    true
+                } catch (e: Exception) {
+                    true
                 }
+            }
 
-                Screen.ORDER -> OrderScreen(
-                    segments = styledSegments,
-                    style = style,
-                    total = total,
-                    likelyReplies = aiOrder?.likelyReplies ?: emptyList(),
-                    busy = busy,
-                    error = error,
-                    onBack = { screen = Screen.MENU },
-                    onStyle = { style = it },
-                    onSpeak = { screen = Screen.SPEAK }
-                )
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                if (!documentStartSupported && shim.isNotEmpty()) view.evaluateJavascript(shim, null)
+            }
 
-                Screen.SPEAK -> SpeakScreen(
-                    segments = styledSegments,
-                    languageCode = menu?.menuLanguage ?: "ja",
-                    state = speakState,
-                    onBack = { screen = Screen.ORDER },
-                    onShowToWaiter = { screen = Screen.SHOW },
-                    onListen = { screen = Screen.LISTEN }
-                )
-
-                Screen.SHOW -> ShowToWaiterScreen(
-                    local = styledSegments.joinToString(" ") { it.local },
-                    romanized = styledSegments.joinToString(" ") { it.romanized },
-                    onBack = { screen = Screen.SPEAK }
-                )
-
-                Screen.LISTEN -> ListenScreen(
-                    languageCode = menu?.menuLanguage ?: "ja",
-                    orderedSummary = styledSegments.joinToString(" ") { it.local },
-                    onBack = { screen = Screen.SPEAK }
-                )
+            override fun onPageFinished(view: WebView, url: String) {
+                bridge.refreshModelStatusAsync()
             }
         }
-    }
-}
 
-@Composable
-private fun NomadEatTheme(content: @Composable () -> Unit) {
-    MaterialTheme(content = content)
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val needsCamera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!needsCamera) {
+                    request.deny()
+                    return
+                }
+                if (hasPermission(Manifest.permission.CAMERA)) {
+                    request.grant(request.resources)
+                } else {
+                    pendingCameraGrant = request
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams,
+            ): Boolean {
+                pendingFileChooser?.onReceiveValue(null)
+                pendingFileChooser = filePathCallback
+                return try {
+                    fileChooserLauncher.launch(fileChooserParams.createIntent())
+                    true
+                } catch (e: Exception) {
+                    pendingFileChooser = null
+                    false
+                }
+            }
+
+            override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage): Boolean {
+                Log.i("NomadWeb", "[js] ${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})")
+                return true
+            }
+        }
+
+        bridge.attach(webView)
+        webView.addJavascriptInterface(bridge, "Nomad")
+
+        setContentView(webView)
+        webView.loadUrl("https://$ASSET_DOMAIN/index.html")
+    }
+
+    /** The bridge asks for mic permission before native speech recognition starts. */
+    fun requestMicPermission(onResult: (Boolean) -> Unit) {
+        if (hasPermission(Manifest.permission.RECORD_AUDIO)) {
+            onResult(true)
+            return
+        }
+        micPermissionCallback = onResult
+        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun hasPermission(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // Mirror the app's own back controls; at the journal root, go home.
+        webView.evaluateJavascript("window.__nomadBack&&window.__nomadBack()", null)
+    }
+
+    override fun onDestroy() {
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val ASSET_DOMAIN = "appassets.androidplatform.net"
+    }
 }

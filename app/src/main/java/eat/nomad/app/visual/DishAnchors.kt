@@ -99,6 +99,15 @@ object ColorSampler {
 /** Matches each dish's printed name to OCR line boxes and samples its colors. */
 class MenuAnchorer {
 
+    /**
+     * Public hooks for pipelines (the WebView bridge) that match one name at a
+     * time instead of anchoring a whole decoded menu in one pass.
+     */
+    fun match(localName: String, ocr: OcrResult, taken: Set<Int>): List<Int>? =
+        matchLines(localName, ocr.lines, taken).ifEmpty { null }
+
+    fun sampleStyle(bitmap: Bitmap, region: Rect): StyleProfile = ColorSampler.sample(bitmap, inflate(region, bitmap))
+
     fun anchor(bitmap: Bitmap, ocr: OcrResult, dishes: List<DecodedDish>): List<AnchoredDish> {
         val taken = HashSet<Int>()
         return dishes.map { dish ->
