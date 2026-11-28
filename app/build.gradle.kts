@@ -78,5 +78,8 @@ dependencies {
     implementation(libs.firebase.appcheck.debug)
     implementation(libs.firebase.appcheck.playintegrity)
 
+    // WebView shell: secure-origin asset serving + document-start JS injection
+    implementation(libs.androidx.webkit)
+
     testImplementation(libs.junit)
 }

@@ -21,7 +21,9 @@ data class DecodedMenu(
     @Guide(description = "One short sentence describing the restaurant or menu type, empty if unknown")
     val restaurantContext: String,
     @Guide(description = "Every dish found on the menu, in menu order", minItems = 1)
-    val dishes: List<DecodedDish>
+    val dishes: List<DecodedDish>,
+    @Guide(description = "Printed section titles in menu order (e.g. 'Starters', '定食', 'Bebidas'), empty list if none found")
+    val sections: List<DecodedSection> = emptyList()
 ) {
     companion object
 }
@@ -64,10 +66,25 @@ data class DishVariant(
     val localLabel: String,
     @Guide(description = "English label for this option, e.g. 'Chicken', 'Large'")
     val englishLabel: String,
+    @Guide(description = "Romanized pronunciation of the local label for the traveler, empty if only in English")
+    val romanized: String,
     @Guide(description = "Price for this option exactly as printed, empty if not shown")
     val priceText: String,
     @Guide(description = "Numeric price of this option, 0 if unknown")
     val priceValue: Double
+) {
+    companion object
+}
+
+@Serializable
+@Generable(description = "A printed section title on the menu, e.g. 'Starters' or '定食・丼'")
+data class DecodedSection(
+    @Guide(description = "Section title exactly as printed on the menu, verbatim")
+    val localName: String,
+    @Guide(description = "English translation of the section title")
+    val englishName: String,
+    @Guide(description = "Romanized pronunciation of the local title")
+    val romanized: String
 ) {
     companion object
 }

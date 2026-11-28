@@ -47,7 +47,7 @@ class OrderSpeaker(context: Context) {
      * the language, or the engine never finished) so the caller can fall back
      * to showing the line on screen.
      */
-    suspend fun speak(text: String, bcp47: String): Boolean {
+    suspend fun speak(text: String, bcp47: String, rate: Float = 1.0f): Boolean {
         val engine = tts ?: return false
 
         // The engine boots asynchronously; speaking before it is ready silently
@@ -65,6 +65,7 @@ class OrderSpeaker(context: Context) {
                 TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE
             )
         ) return false
+        engine.setSpeechRate(rate)
 
         val spoken = withTimeoutOrNull(UTTERANCE_TIMEOUT_MS) {
             suspendCancellableCoroutine { cont ->
@@ -98,6 +99,12 @@ class OrderSpeaker(context: Context) {
     fun stop() {
         tts?.stop()
     }
+
+    /** Voice inventory for the settings screen / Web Speech polyfill, as plain data. */
+    data class VoiceInfo(val name: String, val lang: String, val needsNetwork: Boolean)
+
+    fun voices(): List<VoiceInfo> =
+        tts?.voices?.map { VoiceInfo(it.name, it.locale.toLanguageTag(), it.isNetworkConnectionRequired) } ?: emptyList()
 
     fun shutdown() {
         tts?.shutdown()

@@ -1,0 +1,10 @@
+{
+  "name": "nomad.eat — menu translator",
+  "short_name": "nomad.eat",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F2",
+  "theme_color": "#FBF8F2",
+  "icons": [{ "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }]
+}

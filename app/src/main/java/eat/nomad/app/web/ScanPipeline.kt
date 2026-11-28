@@ -1,0 +1,359 @@
+package eat.nomad.app.web
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Rect
+import eat.nomad.app.Graph
+import eat.nomad.app.ai.AiSource
+import eat.nomad.app.ai.DecodedMenu
+import eat.nomad.app.visual.ColorSampler
+import eat.nomad.app.visual.MenuAnchorer
+import eat.nomad.app.ocr.OcrLine
+import eat.nomad.app.ocr.OcrResult
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * Camera frame -> the exact MenuDef JSON the Lovable frontend consumes.
+ *
+ * Pipeline (all on-device except the AI decode, which prefers Gemini Nano):
+ *   JPEG -> downscale -> ML Kit OCR (best of 4 script recognizers)
+ *        -> Firebase AI decode (dishes + sections, structured output)
+ *        -> MenuAnchorer (match printed names to OCR line boxes, sample colors)
+ *        -> frontend-shaped JSON, photo + manifest persisted for the journal.
+ *
+ * The AI never guesses coordinates: pill boxes come from OCR lines only, and
+ * dishes that cannot be found on the photo are dropped (which also filters
+ * hallucinated dishes).
+ */
+class ScanPipeline(private val context: Context) {
+
+    // ---------------- frontend shapes (src/nomayd/data.ts + menus.ts) ----------------
+
+    @Serializable
+    data class Box(val x: Int, val y: Int, val w: Int, val h: Int)
+
+    @Serializable
+    data class Visual(val bg: String, val fg: String)
+
+    @Serializable
+    data class Variant(
+        val id: String,
+        val label: String,
+        val localLabel: String,
+        val localName: String,
+        val romanized: String,
+        val englishName: String,
+        val priceText: String,
+    )
+
+    @Serializable
+    data class Dish(
+        val id: String,
+        val page: Int,
+        val localName: String,
+        val englishName: String,
+        val romanized: String,
+        val priceText: String,
+        val box: Box,
+        val kind: String = "dish",
+        val confidence: Double = 1.0,
+        val allergens: List<String> = emptyList(),
+        val dietaryTags: List<String> = emptyList(),
+        val spiceLevel: Int = 0,
+        val variants: List<Variant> = emptyList(),
+        val visual: Visual? = null,
+    )
+
+    @Serializable
+    data class Page(val label: String, val y0: Int, val y1: Int)
+
+    @Serializable
+    data class MenuDef(
+        val id: String,
+        val name: String,
+        val place: String,
+        val cuisine: String,
+        val lang: String,
+        val langPair: String,
+        val image: String,
+        val w: Int,
+        val h: Int,
+        val pages: List<Page>,
+        val dishes: List<Dish>,
+        val identity: String = "bodega",
+        val overlay: String = "english",
+        val note: String,
+        val visual: Visual? = null,
+    )
+
+    @Serializable
+    data class ScanOk(val ok: Boolean, val menu: MenuDef, val source: String)
+
+    @Serializable
+    data class ScanError(val ok: Boolean, val error: String)
+
+    @Serializable
+    private data class ManifestEntry(val id: String, val savedAt: Long, val def: MenuDef)
+
+    private val json = Json { encodeDefaults = false; ignoreUnknownKeys = true }
+
+    // ---------------- entry point ----------------
+
+    /** Runs the full pipeline. Throws with a user-readable message on failure. */
+    suspend fun scan(jpegBytes: ByteArray): ScanOk {
+        val id = "scan-" + SimpleDateFormat("MMdd-HHmmss", Locale.US).format(Date())
+        val dir = File(context.filesDir, "scans").apply { mkdirs() }
+
+        val bitmap = decodeDownscaled(jpegBytes, MAX_DIMENSION)
+            ?: throw ScanException("That photo could not be read — try again.")
+        val w = bitmap.width
+        val h = bitmap.height
+
+        // Keep the photo for the journal; the frontend loads it from /scans/<id>.jpg.
+        File(dir, "$id.jpg").outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+
+        val ocr = bestOcr(bitmap)
+        if (ocr.text.length < 8 || ocr.lines.size < 3) {
+            throw ScanException("No menu text found — hold the phone steady over the menu.")
+        }
+
+        val answer = Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script))
+        val decoded: DecodedMenu = answer.value
+        val anchorer = MenuAnchorer()
+        val taken = HashSet<Int>()
+
+        // Dishes: printed-name -> OCR line match, colors sampled from the photo.
+        val dishList = mutableListOf<Dish>()
+        for ((index, dish) in decoded.dishes.withIndex()) {
+            if (dish.confidence < MIN_CONFIDENCE) continue
+            val hits = anchorer.match(dish.localName, ocr, taken) ?: continue
+            hits.forEach { taken += it }
+            val union = unionRect(hits.map { ocr.lines[it].box })
+            dishList += Dish(
+                id = "d$index",
+                page = 0,
+                localName = dish.localName,
+                englishName = dish.englishName,
+                romanized = dish.romanized.ifBlank { dish.localName },
+                priceText = dish.priceText,
+                box = pixelBox(union, w, h),
+                kind = "dish",
+                confidence = dish.confidence,
+                allergens = dish.allergens.mapNotNull(::normalizeAllergen).distinct(),
+                dietaryTags = dish.dietaryTags.map { it.trim().lowercase().replace(' ', '_') },
+                spiceLevel = spiceInt(dish.spiceLevel),
+                variants = dish.variants.mapIndexed { vi, v ->
+                    Variant(
+                        id = "d${index}v$vi",
+                        label = v.englishLabel.ifBlank { v.localLabel },
+                        localLabel = v.localLabel,
+                        localName = variantLocalName(decoded.menuLanguage, dish.localName, v.localLabel),
+                        romanized = v.romanized.ifBlank { dish.romanized },
+                        englishName = variantEnglishName(dish.englishName, v.englishLabel),
+                        priceText = v.priceText,
+                    )
+                },
+                visual = anchoredVisual(anchorer.sampleStyle(bitmap, union)),
+            )
+        }
+        if (dishList.isEmpty()) {
+            throw ScanException("Found text but no clear dishes — try a straighter, closer shot.")
+        }
+
+        // Section titles: translated in place, never orderable.
+        val sectionTaken = HashSet<Int>()
+        for (section in decoded.sections) {
+            val hits = anchorer.match(section.localName, ocr, sectionTaken) ?: continue
+            hits.forEach { sectionTaken += it }
+            val union = unionRect(hits.map { ocr.lines[it].box })
+            dishList += Dish(
+                id = "h-${dishList.size}",
+                page = 0,
+                localName = section.localName,
+                englishName = section.englishName,
+                romanized = section.romanized,
+                priceText = "",
+                box = pixelBox(union, w, h),
+                kind = "heading",
+            )
+        }
+
+        val lang = normalizeLang(decoded.menuLanguage)
+        val paper = anchoredVisual(ColorSampler.sample(bitmap, Rect(0, 0, w, h)))
+        val menu = MenuDef(
+            id = id,
+            name = decoded.restaurantContext.trim().take(48).ifBlank { "Scanned menu" },
+            place = "",
+            cuisine = "",
+            lang = lang,
+            langPair = "${LANG_NATIVE[lang] ?: lang.uppercase()} → EN",
+            image = "/scans/$id.jpg",
+            w = w,
+            h = h,
+            pages = listOf(Page("Menu", 0, h)),
+            dishes = dishList,
+            identity = "bodega",
+            overlay = "english",
+            note = "Scanned on device",
+            visual = paper,
+        )
+
+        // Persist for the journal across restarts.
+        val manifest = readManifest(dir) + ManifestEntry(id, System.currentTimeMillis(), menu)
+        File(dir, MANIFEST).writeText(json.encodeToString(manifest.takeLast(MAX_SAVED)))
+
+        return ScanOk(ok = true, menu = menu, source = if (answer.source == AiSource.ON_DEVICE) "ON_DEVICE" else "IN_CLOUD")
+    }
+
+    /** Saved scanned menus (only ones whose photo still exists) for boot-time restore. */
+    fun savedMenus(): List<MenuDef> =
+        readManifest(File(context.filesDir, "scans"))
+            .filter { File(context.filesDir, "scans/${it.id}.jpg").exists() }
+            .map { it.def }
+
+    private fun readManifest(dir: File): List<ManifestEntry> = runCatching {
+        val f = File(dir, MANIFEST)
+        if (!f.exists()) emptyList()
+        else json.decodeFromString<List<ManifestEntry>>(f.readText())
+    }.getOrDefault(emptyList())
+
+    // ---------------- OCR ----------------
+
+    /** Runs every bundled script recognizer and keeps the most plausible read. */
+    private suspend fun bestOcr(bitmap: Bitmap): OcrResult {
+        val runs = listOf("en", "ja", "zh", "ko").map { script ->
+            runCatching { script to Graph.ocr.recognizeDetailed(bitmap, script) }
+                .getOrNull()
+        }.filterNotNull()
+        if (runs.isEmpty()) throw ScanException("The text recognizer is not ready — try again in a moment.")
+
+        fun scriptOf(text: String): String = when {
+            text.any { it in '\uAC00'..'\uD7AF' } -> "ko"                       // hangul
+            text.any { it in '\u3040'..'\u30FF' } -> "ja"                       // kana proves Japanese
+            text.any { it in '\u4E00'..'\u9FFF' } -> "zh"                       // hanzi (kana checked first)
+            text.any { it.isLetter() } -> "en"
+            else -> "en"
+        }
+
+        // Prefer a run whose script markers actually appear in its own text; tie-break by volume.
+        val scored = runs.map { (script, result) ->
+            val visible = scriptOf(result.text)
+            val bonus = when {
+                visible == script -> 10_000
+                script == "en" && visible == "en" -> 10_000
+                else -> 0
+            }
+            Triple(script, result, result.text.length + bonus)
+        }
+        val best = scored.maxByOrNull { it.third }!!
+        return best.second.copy(script = best.first)
+    }
+
+    // ---------------- helpers ----------------
+
+    private fun decodeDownscaled(bytes: ByteArray, maxDim: Int): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
+        val longest = maxOf(raw.width, raw.height)
+        if (longest <= maxDim) return raw
+        val scale = maxDim.toFloat() / longest
+        return Bitmap.createScaledBitmap(raw, (raw.width * scale).roundToInt(), (raw.height * scale).roundToInt(), true)
+    }
+
+    private fun unionRect(rects: List<Rect>): Rect = Rect(
+        rects.minOf { it.left },
+        rects.minOf { it.top },
+        rects.maxOf { it.right },
+        rects.maxOf { it.bottom },
+    )
+
+    private fun pixelBox(r: Rect, w: Int, h: Int): Box {
+        val left = r.left.coerceIn(0, w - 1)
+        val top = r.top.coerceIn(0, h - 1)
+        val right = r.right.coerceIn(left + 1, w)
+        val bottom = r.bottom.coerceIn(top + 1, h)
+        return Box(left, top, right - left, bottom - top)
+    }
+
+    private fun anchoredVisual(style: eat.nomad.app.visual.StyleProfile?): Visual? {
+        style ?: return null
+        return Visual(hex(style.background), hex(style.ink))
+    }
+
+    private fun hex(argb: Int): String = String.format("#%06x", 0xFFFFFF and argb)
+
+    private fun spiceInt(s: String): Int = when (s.lowercase()) {
+        "medium" -> 1
+        "hot" -> 2
+        "very_hot", "very hot" -> 3
+        else -> 0
+    }
+
+    private fun normalizeLang(tag: String): String {
+        val t = tag.trim().lowercase().replace('_', '-')
+        return when {
+            t.startsWith("zh") -> "zh"
+            t.length >= 2 && t[2] == '-' || t.length == 2 -> t.take(2)
+            else -> t.take(2).ifBlank { "en" }
+        }
+    }
+
+    private fun promptHint(script: String): String = SCRIPT_NAME[script] ?: "the menu's original language"
+
+    private fun variantLocalName(lang: String, dishName: String, label: String): String = when (lang.take(2)) {
+        "ja" -> "$dishName$label"
+        "zh" -> "$dishName（$label）"
+        else -> "$dishName $label"
+    }
+
+    private fun variantEnglishName(dishEnglish: String, label: String): String =
+        label.ifBlank { dishEnglish }.let { "$dishEnglish · $it" }
+
+    private fun normalizeAllergen(raw: String): String? {
+        val a = raw.trim().lowercase()
+        return when {
+            a.contains("peanut") -> "peanuts"
+            a.contains("nut") -> "tree nuts"
+            a.contains("shellfish") || a.contains("crustacean") || a.contains("mollus") ||
+                a.contains("shrimp") || a.contains("prawn") || a.contains("crab") || a.contains("lobster") -> "shellfish"
+            a.contains("fish") -> "fish"
+            a.contains("dairy") || a.contains("milk") -> "dairy"
+            a.contains("egg") -> "egg"
+            a.contains("gluten") || a.contains("wheat") -> "gluten"
+            a.contains("soy") || a.contains("soya") -> "soy"
+            a.contains("sesame") -> "sesame"
+            else -> null
+        }
+    }
+
+    companion object {
+        private const val MANIFEST = "manifest.json"
+        private const val MAX_DIMENSION = 1600
+        private const val MIN_CONFIDENCE = 0.5
+        private const val MAX_SAVED = 24
+
+        private val SCRIPT_NAME = mapOf(
+            "ja" to "Japanese", "ko" to "Korean", "zh" to "Chinese", "en" to "the menu's language",
+        )
+        private val LANG_NATIVE = mapOf(
+            "ja" to "日本語", "ko" to "한국어", "zh" to "中文", "es" to "Español", "fr" to "Français",
+            "it" to "Italiano", "de" to "Deutsch", "pt" to "Português", "ru" to "Русский",
+            "th" to "ไทย", "vi" to "Tiếng Việt", "tr" to "Türkçe", "id" to "Bahasa Indonesia",
+            "ms" to "Bahasa Melayu", "ar" to "عربي", "ur" to "اردو", "en" to "EN",
+        )
+    }
+}
+
+class ScanException(message: String) : Exception(message)
