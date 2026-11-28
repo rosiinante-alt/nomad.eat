@@ -18,10 +18,23 @@ Works in airplane mode.
 | Voice ordering | Platform TTS/STT → Gemini Nano composes the order | Gemini cloud model |
 | Phrase translation | ML Kit Translate (59 languages) | — |
 
-Every AI call runs with `InferenceMode.PREFER_ON_DEVICE`: Gemini Nano handles
-it when the device can, and the SDK falls back to the cloud Gemini model
-otherwise. Responses report which backend answered, so the UI can badge the
-offline path.
+Every AI call runs with `InferenceMode.PREFER_ON_DEVICE` and the stable Gemini
+Nano model profile: Gemini Nano is always attempted first, and Firebase cloud
+AI is used only when the on-device model cannot answer. The app also exposes an
+offline-only model for airplane-mode testing. Responses report which backend
+answered, so the UI can badge the offline path.
+
+## Quick start
+
+```bash
+cp app/google-services.example.json app/google-services.json   # then paste your console config
+./gradlew :app:assembleDebug                                   # -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest                               # 16 tests
+```
+
+The app runs end to end without any account: scan (or open the sample menu),
+tick dishes, press **Speak my order** — the phone reads the order out in the
+restaurant's language while the text stays on screen.
 
 ## Layout
 
@@ -31,10 +44,13 @@ app/src/main/java/eat/nomad/app/
 ├── ocr/       Offline ML Kit menu OCR
 ├── speech/    TTS (OrderSpeaker) + on-device STT (WaiterListener)
 ├── translate/ Offline phrase translation fallback
-├── data/      Room persistence for decoded menus
+├── order/     Deterministic offline order templates (native counters, price totals)
+├── ui/        Compose screens + connection badge (on-device / cloud / offline / syncing)
+├── data/      Room persistence for decoded menus, sample menu data
 └── Graph.kt   Service locator — the backend entry points
 ```
 
+- **MVP status (what works today):** docs/MVP.md
 - **Hackathon compliance checklist:** docs/HACKATHON_COMPLIANCE.md
 - **Backend API for your UI work:** docs/BACKEND_API.md
 - **Frontend screen-by-screen spec:** docs/FRONTEND_SPEC.md

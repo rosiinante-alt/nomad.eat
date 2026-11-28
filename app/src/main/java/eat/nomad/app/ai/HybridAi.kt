@@ -34,6 +34,9 @@ object HybridAi {
     /** Low temperature: translation/structuring tasks want determinism. */
     const val TEMPERATURE = 0.2f
 
+    /** Competition policy: always try Gemini Nano before using Firebase cloud AI. */
+    private val INFERENCE_MODE = InferenceMode.PREFER_ON_DEVICE
+
     /**
      * Creates a hybrid model instance. A fresh instance per call is fine — the
      * on-device runtime is shared via AICore; config is per-instance.
@@ -47,8 +50,28 @@ object HybridAi {
                     temperature = TEMPERATURE
                 },
                 onDeviceConfig = OnDeviceConfig(
-                    mode = InferenceMode.PREFER_ON_DEVICE,
-                    maxOutputTokens = maxOutputTokens
+                    mode = INFERENCE_MODE,
+                    maxOutputTokens = maxOutputTokens,
+                    modelOption = com.google.firebase.ai.OnDeviceModelOption.STABLE,
+                )
+            )
+
+    /**
+     * Builds a model that never sends inference to the cloud. Useful for the
+     * airplane-mode experience and for verifying the competition's offline path.
+     */
+    fun offlineModel(maxOutputTokens: Int = 1024): GenerativeModel =
+        Firebase.ai(backend = GenerativeBackend.googleAI())
+            .generativeModel(
+                modelName = CLOUD_MODEL,
+                generationConfig = generationConfig {
+                    this.maxOutputTokens = maxOutputTokens
+                    temperature = TEMPERATURE
+                },
+                onDeviceConfig = OnDeviceConfig(
+                    mode = InferenceMode.ONLY_ON_DEVICE,
+                    maxOutputTokens = maxOutputTokens,
+                    modelOption = com.google.firebase.ai.OnDeviceModelOption.STABLE,
                 )
             )
 
