@@ -106,6 +106,10 @@ Two failures happen after the token is registered, and they look alike:
   `HybridAi.CLOUD_MAX_TOKENS` (8k) and for twice that when even that is not
   enough, so this only shows up on a very long menu; a shorter answer for the
   same photo comes from the on-device decoder.
+- `RequestTimeoutException: The request failed to complete in the allotted
+  time` — the model was still writing when the request gave up. The app asks
+  the cloud for `HybridAi.REQUEST_TIMEOUT` (5 minutes) instead of the SDK's
+  default of three, so a long menu on a slow phone still arrives.
 
 ## 5. Your test device (for the offline/on-device story)
 

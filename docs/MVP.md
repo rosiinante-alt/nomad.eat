@@ -49,10 +49,13 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
     "La Bodega de Pepe" (Spanish) goes through the app's own scan flow
     (gallery → shutter → the frontend's `__nomadDecode` → native OCR → Gemini):
     - OCR in one pass (49 lines, 5 % of the page's ink left unread, ~3 s),
-    - `Cloud menu: … || 15 dishes, 3 sections, es, 131s` — the same 15 dishes,
+    - `Cloud menu: … || 15 dishes, 3 sections, es, 254s` — the same 15 dishes,
       the same 3 headings and the same prices as the on-device decoder,
     - the badge shows **☁ Cloud**, and the "After" view shows the translated
-      headings ("First course", "Main course", "Dessert") over the photo.
+      headings ("Starters", "Main course", "Dessert") over the photo,
+    - the menu goes by the name of the place: the cloud repairs what the
+      camera got wrong ("La-Bedaga de TPepe" → **La Bodega de Pepe"), and the
+      journal card reads "La Bodega de Pepe · Sevilla · Spanish".
   - The same photo with the cloud out of reach is decoded **on the device** by
     the offline decoder — 15 dishes, the same prices, the same 3 headings,
     badge ✈ On-device. The two paths agree on the menu.
@@ -75,6 +78,10 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
 - The emulator has no Gemini Nano, so the on-device AI leg can only be proven
   on a Nano device (Pixel 9+, Galaxy S25+) — that is where the ✈️ badge comes
   from. The deterministic Japanese templates cover the demo everywhere else.
+- On the emulator a cloud decode of a 15-dish menu takes ~4 minutes (the
+  emulator renders in software and shares the CPU with the app). A phone
+  answers in seconds; the app waits up to five minutes for the cloud and
+  falls back to the on-device decoder when it does not come.
 
 ## Still open (next)
 
