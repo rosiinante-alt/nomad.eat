@@ -17,6 +17,8 @@ object Prompts {
         appendLine()
         appendLine("Rules:")
         appendLine("- Extract every real dish. Ignore addresses, hours, phone numbers, headers and footers.")
+        appendLine("- restaurantName: the name of the place exactly as printed at the top of the menu (fix obvious OCR noise in it, e.g. 'La-Bedaga de TPepe' is 'La Bodega de Pepe'). Empty when the menu shows no name.")
+        appendLine("- restaurantContext: one short sentence about the kind of place and food it is.")
         appendLine("- localName: keep the original script and wording EXACTLY as printed.")
         appendLine("- englishName: translate; if no official translation exists, describe the dish faithfully.")
         appendLine("- romanized: latin-letter pronunciation guide.")

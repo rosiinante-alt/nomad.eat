@@ -31,8 +31,10 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
 
 ## Verified
 
-- `:app:testDebugUnitTest` — 22 tests green (order templates, totals, sentence
-  splitting, badge routing, demo-menu integrity, AI error messages, prompts).
+- `:app:testDebugUnitTest` — 42 tests green (order templates, totals, sentence
+  splitting, badge routing, demo-menu integrity, AI error messages, prompts,
+  the offline decoder's generality over 8 menus, the cloud-model policy and the
+  naming of a scanned menu).
 - `:app:assembleDebug` — builds an installable debug APK.
 - **Back-tested on an Android 17 emulator (API 37), full flow, no crashes:**
   - Home → sample menu → tick dishes → quantity stepper → order composition
@@ -43,20 +45,23 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
   - Returning from "Show to waiter" does **not** restart the order (verified:
     the synthesis request count stays at 4).
   - The badge flips ☁ Cloud → ◉ On-device as soon as the offline path answers.
-  - The hybrid path was exercised for real: the SDK tried on-device Nano
-    first (`ensureOnDeviceModelAvailable`), fell back to the cloud model, and
-    the cloud call was refused with `Firebase App Check token is invalid`
-    while the App Check debug token was not registered yet. The app shows a
-    friendly, actionable message and stays usable — see docs/FIREBASE_SETUP.md.
-    With the token registered, the same scan is decoded **by the cloud**
-    (☁ Cloud badge): Gemini returns the 15 dishes, their prices and the
-    translated sections in one structured answer.
+  - **A real menu photo, scanned and decoded by the cloud.** The photo of
+    "La Bodega de Pepe" (Spanish) goes through the app's own scan flow
+    (gallery → shutter → the frontend's `__nomadDecode` → native OCR → Gemini):
+    - OCR in one pass (49 lines, 5 % of the page's ink left unread, ~3 s),
+    - `Cloud menu: … || 15 dishes, 3 sections, es, 131s` — the same 15 dishes,
+      the same 3 headings and the same prices as the on-device decoder,
+    - the badge shows **☁ Cloud**, and the "After" view shows the translated
+      headings ("First course", "Main course", "Dessert") over the photo.
+  - The same photo with the cloud out of reach is decoded **on the device** by
+    the offline decoder — 15 dishes, the same prices, the same 3 headings,
+    badge ✈ On-device. The two paths agree on the menu.
   - Speech recognition path exercised: mic permission primer → recognizer
     start → clean error (the emulator has no ja-JP language pack).
   - Camera path exercised through permission, capture, and ML Kit's Japanese
-    OCR pipeline. The emulator's test scene contains no menu text, so the app
-    correctly returned “OCR text is empty — nothing to decode”; a real menu
-    photo is still needed to verify the scan-to-decoded-menu path end to end.
+    OCR pipeline. The emulator's own test scene contains no menu text, so the
+    app correctly returned “OCR text is empty — nothing to decode”; a real
+    menu photo is what the scan above uses.
   - Quantity/copy check: 2 × Oyako Chicken Bowl + 1 × Salad Set produced
     `¥1184` and readable English punctuation; the one-each sample total is
     `¥686`.
