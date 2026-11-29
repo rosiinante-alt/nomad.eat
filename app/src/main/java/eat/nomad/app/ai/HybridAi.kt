@@ -8,8 +8,11 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.InferenceSource
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Single gateway to hybrid inference.
@@ -71,6 +74,16 @@ object HybridAi {
      */
     const val CLOUD_RETRY_MAX_TOKENS = 16384
 
+    /**
+     * How long the cloud may take to answer.
+     *
+     * The SDK gives a request three minutes by default, which a long menu
+     * on a slow phone can use up. The scan waits longer than that on
+     * purpose: the page tells the traveller that the menu is being read, and
+     * a menu that arrives late is worth more than a menu that never does.
+     */
+    val REQUEST_TIMEOUT: Duration = 300.seconds
+
     /** Competition policy: always try Gemini Nano before using Firebase cloud AI. */
     private val INFERENCE_MODE = InferenceMode.PREFER_ON_DEVICE
 
@@ -90,6 +103,7 @@ object HybridAi {
                     this.maxOutputTokens = maxOutputTokens
                     temperature = TEMPERATURE
                 },
+                requestOptions = RequestOptions(timeoutInMillis = REQUEST_TIMEOUT.inWholeMilliseconds),
                 onDeviceConfig = OnDeviceConfig(
                     mode = INFERENCE_MODE,
                     maxOutputTokens = maxOutputTokens.coerceAtMost(ON_DEVICE_MAX_TOKENS),
