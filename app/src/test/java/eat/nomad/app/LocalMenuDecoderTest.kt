@@ -23,18 +23,19 @@ class LocalMenuDecoderTest {
         return Json { ignoreUnknownKeys = true }.decodeFromString(MenuPage.serializer(), text)
     }
 
-    private fun decode(name: String): List<String> {
-        val result = runBlocking {
-            val decoder = LocalMenuDecoder(PhraseTranslator())
-            decoder.trace = true
-            decoder.decode(page(name))
-        }
+    private fun decode(name: String): LocalMenuDecoder.Result = runBlocking {
+        val decoder = LocalMenuDecoder(PhraseTranslator())
+        decoder.trace = true
+        decoder.decode(page(name))
+    }.also { result ->
         println("--- $name : ${result.menu.restaurantContext} ---")
         result.menu.dishes.forEachIndexed { index, dish ->
             println("  ${dish.localName} = ${dish.priceText} [${result.kinds.getOrNull(index)}]")
         }
-        return result.menu.dishes.map { "${it.localName}=${it.priceText}" }
     }
+
+    private fun dishes(result: LocalMenuDecoder.Result): List<String> =
+        result.menu.dishes.map { "${it.localName}=${it.priceText}" }
 
     private fun assertDish(dishes: List<String>, dish: String) {
         assertTrue("the menu should hold \"$dish\", it holds $dishes", dishes.contains(dish))
@@ -47,9 +48,104 @@ class LocalMenuDecoderTest {
         )
     }
 
+    /** No dish of the menu should carry this name. */
+    private fun assertNoName(dishes: List<String>, fragment: String) {
+        assertTrue(
+            "the menu should not name a dish \"$fragment\", it holds $dishes",
+            dishes.none { it.substringBefore("=").contains(fragment) },
+        )
+    }
+
+    /** The menu should print this line as a section title, not as a dish. */
+    private fun assertHeading(result: LocalMenuDecoder.Result, name: String) {
+        val headings = result.menu.dishes.indices
+            .filter { result.kinds.getOrNull(it) == "heading" }
+            .map { result.menu.dishes[it].localName }
+        assertTrue("the menu should hold the heading \"$name\", it holds $headings", name in headings)
+    }
+
+    @Test
+    fun readsTheTapasMenu() {
+        val result = decode("tapas.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // The eighteen dishes the menu prints.
+        assertDish(dishes, "SPICY POTATOES=")
+        assertDish(dishes, "TOMATO SALAD=")
+        assertDish(dishes, "SCRAMBLED EGGS WITH HAM=")
+        assertDish(dishes, "STEAMED MUSSELS=")
+        assertDish(dishes, "GALICIAN-STYLE OCTOPUS=")
+        assertDish(dishes, "FRIED ANCHOVIES=")
+        assertDish(dishes, "ANCHOVIES IN VINEGAR=")
+        assertDish(dishes, "MEATBALLS IN SAUCE=")
+        assertDish(dishes, "IBERIAN HAM=")
+        assertDish(dishes, "CHICKEN FINGERS=")
+        assertDish(dishes, "SPANISH-STYLE SKEWERED MEAT=")
+        assertDish(dishes, "HOMEMADE CROQUETTES=")
+        assertDish(dishes, "ANDALUSIAN-STYLE SQUID RINGS=")
+        assertDish(dishes, "RUSSIAN SALAD=")
+        assertDish(dishes, "SPANISH OMELETTE PORTION=")
+        assertDish(dishes, "ROASTED PEPPERS=")
+        assertDish(dishes, "MIXED SALAD WITH TUNA=")
+        assertDish(dishes, "MIXED PAELLA=")
+
+        // What the template prints around the dishes is not a dish.
+        assertNoDish(dishes, "YOUR LOGO")
+        assertNoDish(dishes, "Create custom Spanish tapas menus for free on Edit.org")
+        assertNoDish(dishes, "Templates for Spanish Restaurant www.yourwebhere.com")
+        assertNoName(dishes, "Ingredient")
+        assertNoName(dishes, "PRICE PER PERSON")
+    }
+
+    @Test
+    fun readsTheBodegaMenu() {
+        val result = decode("bodega.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // The name of the place is printed at the top of the menu.
+        assertTrue(
+            "the menu should name the place, it names \"${result.menu.restaurantContext}\"",
+            result.menu.restaurantContext.contains("TPepe"),
+        )
+
+        // The three courses of the menu are printed as titles.
+        assertHeading(result, "De prtmero")
+        assertHeading(result, "De segundo")
+        assertHeading(result, "De posére")
+
+        // Every dish of the menu, with the price printed beside it.
+        assertDish(dishes, "Sopa de marisco=€7.00")
+        assertDish(dishes, "Gazpacho andaluz casero=€7.50")
+        assertDish(dishes, "Tortlla de patatas y alcachofas con pimientos del piquillo=€8.00")
+        assertDish(dishes, "Plato de embutidos ibéricos=€11.00")
+        assertDish(dishes, "Arroz negro=€24.00")
+        assertDish(dishes, "Paella marinera=€22.50")
+        assertDish(dishes, "Paella de verduras=€20.00")
+        assertDish(dishes, "Filete de lubina al hinojo=€24.00")
+        assertDish(dishes, "Trucha a la menta=€22.00")
+        assertDish(dishes, "Pollo con almendras=€21.00")
+        assertDish(dishes, "Cerdo al azafrán=€19.00")
+        assertDish(dishes, "Couscous de verduras a la moruna=€15.00")
+        assertDish(dishes, "Fruta del tiempo=€5.00")
+        assertDish(dishes, "Natilas caseras con canela=€6.00")
+        assertDish(dishes, "Helado casero (vainilla, chocolate, fresa, turrón=€6.50")
+
+        // The translation printed under every dish is not part of its name.
+        assertNoName(dishes, "Seafood soup")
+        assertNoName(dishes, "Platter of Spanish cured meats")
+        assertNoName(dishes, "Home-made custard with cinnamon")
+
+        // The prices the OCR mangled are read as they are printed.
+        assertNoDish(dishes, "Sopa de marisco=€0.00")
+        assertNoDish(dishes, "Plato de embutidos ibéricos=€00")
+    }
+
     @Test
     fun readsTheOyakoMenu() {
-        val dishes = decode("oyako.json")
+        val result = decode("oyako.json")
+        val dishes = dishes(result)
         assertTrue("the menu should not be empty", dishes.isNotEmpty())
 
         // The signature dish of the place, with the two sizes it comes in.
