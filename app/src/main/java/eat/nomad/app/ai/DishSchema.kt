@@ -37,11 +37,11 @@ data class DecodedDish(
     val localName: String,
     @Guide(description = "English name: translation if it exists, otherwise a faithful description like 'Grilled pork skewers'")
     val englishName: String,
-    @Guide(description = "Romanized pronunciation of the local name for the traveler's language")
+    @Guide(description = "Romanized pronunciation of the local name for the traveler's language, empty when the name is already in Latin letters")
     val romanized: String,
-    @Guide(description = "One or two sentences in English describing what this dish is")
+    @Guide(description = "One short phrase (at most 8 words) in English describing what this dish is")
     val description: String,
-    @Guide(description = "Main ingredients in English, most important first")
+    @Guide(description = "Main ingredients in English, at most 3, most important first")
     val ingredients: List<String>,
     @Guide(description = "Allergens present in this dish, empty list if none")
     val allergens: List<String>,

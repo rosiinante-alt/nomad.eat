@@ -14,7 +14,7 @@ Works in airplane mode.
 
 | | On-device (offline) | Cloud fallback |
 |---|---|---|
-| Menu decoding | ML Kit OCR → Gemini Nano structured output | Gemini cloud model |
+| Menu decoding | ML Kit OCR → Gemini Nano structured output, or the app's own layout decoder when the phone has no Nano | Gemini cloud model |
 | Voice ordering | Platform TTS/STT → Gemini Nano composes the order | Gemini cloud model |
 | Phrase translation | ML Kit Translate (59 languages) | — |
 
@@ -29,7 +29,7 @@ answered, so the UI can badge the offline path.
 ```bash
 cp app/google-services.example.json app/google-services.json   # then paste your console config
 ./gradlew :app:assembleDebug                                   # -> app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:testDebugUnitTest                               # 16 tests
+./gradlew :app:testDebugUnitTest                               # 42 tests
 ```
 
 The app runs end to end without any account: scan (or open the sample menu),

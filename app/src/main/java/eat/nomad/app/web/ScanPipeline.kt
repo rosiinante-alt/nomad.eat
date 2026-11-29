@@ -285,7 +285,14 @@ class ScanPipeline(private val context: Context) {
                             "${hit.value.sections.size} sections, ${hit.value.menuLanguage}, ${seconds}s",
                     )
                 }
-                return Decoded(hit.value, hit.source, null, null)
+                return Decoded(
+                    hit.value,
+                    hit.source,
+                    null,
+                    // The cloud keeps the dishes and the section titles apart,
+                    // so every dish it lists is a dish to order.
+                    List(hit.value.dishes.size) { "dish" },
+                )
             }
             val error = answer.exceptionOrNull() ?: firstError
             if (error != null && isCloudBlocked(error)) {
