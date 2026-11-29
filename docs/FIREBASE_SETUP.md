@@ -66,6 +66,12 @@ call is refused and the app falls back to the on-device decoder.
 > private storage, so it survives restarts and reinstalls — but **clearing the
 > app's data mints a new one**, and the old entry then no longer helps.
 > Re-read the token after any `pm clear`.
+>
+> The token the cloud remembers has a life of about an hour. When it is gone
+> the cloud refuses the next scan, and the app asks App Check for a fresh one
+> and tries again — so a stale token is not a lost cloud decode. Only a
+> *debug* token that is no longer registered in the console (its entry has a
+> time to live of days) sends the scan to the on-device decoder.
 
 ### Fast path: the CLI
 
