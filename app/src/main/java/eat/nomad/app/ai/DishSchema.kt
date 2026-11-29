@@ -18,6 +18,8 @@ import com.google.firebase.ai.annotations.Guide
 data class DecodedMenu(
     @Guide(description = "BCP-47 code of the language the menu is written in, e.g. 'ja'")
     val menuLanguage: String,
+    @Guide(description = "The name of the place exactly as printed at the top of the menu, empty if the menu shows no name")
+    val restaurantName: String = "",
     @Guide(description = "One short sentence describing the restaurant or menu type, empty if unknown")
     val restaurantContext: String,
     @Guide(description = "Every dish found on the menu, in menu order", minItems = 1)

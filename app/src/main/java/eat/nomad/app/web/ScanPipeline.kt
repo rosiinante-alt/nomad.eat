@@ -12,6 +12,7 @@ import eat.nomad.app.Graph
 import eat.nomad.app.ai.AiSource
 import eat.nomad.app.ai.DecodedMenu
 import eat.nomad.app.ai.LocalMenuDecoder
+import eat.nomad.app.ai.MenuNaming
 import eat.nomad.app.ai.MenuPage
 import eat.nomad.app.ai.PageLine
 import eat.nomad.app.ai.PageWord
@@ -224,7 +225,7 @@ class ScanPipeline(private val context: Context) {
         val paper = anchoredVisual(ColorSampler.sample(bitmap, Rect(0, 0, w, h)))
         val menu = MenuDef(
             id = id,
-            name = decoded.restaurantContext.trim().take(48).ifBlank { "Scanned menu" },
+            name = menuName(decoded, page),
             place = "",
             cuisine = "",
             lang = lang,
@@ -306,6 +307,35 @@ class ScanPipeline(private val context: Context) {
             )
         }
         return Decoded(local.menu, AiSource.ON_DEVICE, local.lineIndex, local.kinds)
+    }
+
+    /**
+     * The name the menu goes by in the journal.
+     *
+     * A menu names the place at the top, in the biggest type it has. The
+     * cloud reads that name — and can repair the noise the camera put into
+     * it — so it comes first. The printed line itself is the fallback, and
+     * the cloud's description of the place is the last resort: a description
+     * is not a name.
+     */
+    private fun menuName(decoded: DecodedMenu, page: MenuPage): String =
+        MenuNaming.choose(decoded.restaurantName, printedTitle(page), decoded.restaurantContext)
+
+    /**
+     * The name printed at the top of the page.
+     *
+     * The biggest type of the page is the name of the place; the notes
+     * printed around it are smaller.
+     */
+    private fun printedTitle(page: MenuPage): String? {
+        val band = page.height * TITLE_BAND
+        val top = page.lines.filter { it.box.top <= band }
+        if (top.isEmpty()) return null
+        val biggest = top.maxOf { it.box.bottom - it.box.top }
+        val title = top.filter { (it.box.bottom - it.box.top) >= biggest * 0.8 }
+            .joinToString(" ") { it.text }
+            .trim()
+        return title.takeIf { it.isNotEmpty() }
     }
 
     /** App Check / auth failures will not fix themselves between two scans. */
@@ -552,6 +582,9 @@ class ScanPipeline(private val context: Context) {
 
         /** How long a blocked cloud stays skipped before it is tried again. */
         private const val CLOUD_RETRY_MS = 5 * 60_000L
+
+        /** The band of the page, from the top, where the name is printed. */
+        private const val TITLE_BAND = 0.18f
 
         /** Set when the cloud refused us (App Check, quota, auth). */
         @Volatile
