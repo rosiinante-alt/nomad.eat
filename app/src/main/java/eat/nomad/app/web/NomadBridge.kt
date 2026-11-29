@@ -208,6 +208,13 @@ class NomadBridge(private val activity: MainActivity) {
 
     private companion object {
         const val TAG = "NomadBridge"
-        const val SCAN_TIMEOUT_MS = 90_000L
+
+        /**
+         * A scan reads a photo, writes it, reads the text and decodes it.
+         * On a fast phone that is seconds; on a slow one it is a minute and
+         * more. The timeout is only a net for a scan that will never end, so
+         * it is generous: the page shows its own progress meanwhile.
+         */
+        const val SCAN_TIMEOUT_MS = 420_000L
     }
 }

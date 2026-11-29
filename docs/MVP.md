@@ -45,9 +45,12 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
   - The badge flips ☁ Cloud → ◉ On-device as soon as the offline path answers.
   - The hybrid path was exercised for real: the SDK tried on-device Nano
     first (`ensureOnDeviceModelAvailable`), fell back to the cloud model, and
-    the cloud call returned `403 App attestation failed` because the App Check
-    debug token is not registered yet. The app shows a friendly, actionable
-    message and stays usable — see docs/FIREBASE_SETUP.md.
+    the cloud call was refused with `Firebase App Check token is invalid`
+    while the App Check debug token was not registered yet. The app shows a
+    friendly, actionable message and stays usable — see docs/FIREBASE_SETUP.md.
+    With the token registered, the same scan is decoded **by the cloud**
+    (☁ Cloud badge): Gemini returns the 15 dishes, their prices and the
+    translated sections in one structured answer.
   - Speech recognition path exercised: mic permission primer → recognizer
     start → clean error (the emulator has no ja-JP language pack).
   - Camera path exercised through permission, capture, and ML Kit's Japanese
@@ -60,7 +63,10 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
 
 ## Known gaps (not bugs in the flow)
 
-- The cloud leg needs the App Check debug token registered (one console step).
+- The cloud leg is proven on the emulator (☁ Cloud badge on a real menu
+  photo). It still needs the App Check debug token registered again whenever
+  the demo app is reinstalled with its data cleared — the token changes with
+  the install (docs/FIREBASE_SETUP.md).
 - The emulator has no Gemini Nano, so the on-device AI leg can only be proven
   on a Nano device (Pixel 9+, Galaxy S25+) — that is where the ✈️ badge comes
   from. The deterministic Japanese templates cover the demo everywhere else.
