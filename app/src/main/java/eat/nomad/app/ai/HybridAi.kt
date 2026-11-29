@@ -29,10 +29,47 @@ import kotlinx.coroutines.flow.Flow
 object HybridAi {
 
     /** Cloud fallback model. Change here to swap (e.g. gemini-2.5-pro). */
-    const val CLOUD_MODEL = "gemini-2.5-flash"
+    const val CLOUD_MODEL = CloudModelPolicy.CURRENT
+
+    /**
+     * The cloud models, in the order they are tried.
+     *
+     * Google retires models, and a retired model answers with an error
+     * instead of a menu. The next name on the list is then the one that
+     * answers, so a menu is never lost to a change of the model catalogue.
+     */
+    val CLOUD_MODELS: List<String> get() = CloudModelPolicy.NAMES
 
     /** Low temperature: translation/structuring tasks want determinism. */
     const val TEMPERATURE = 0.2f
+
+    /**
+     * The most the on-device model is asked to write.
+     *
+     * The on-device model has a small window of its own; the cloud has a
+     * large one. A long menu is written by the cloud, a short one by the
+     * phone, and neither is asked for more than it can hold.
+     */
+    const val ON_DEVICE_MAX_TOKENS = 3072
+
+    /**
+     * The most the cloud model is asked to write.
+     *
+     * A menu of fifteen dishes, each with a name, a description and an
+     * English translation, is more text than 3k tokens hold — the model
+     * stops mid-menu and the answer is lost. The cloud has room, so it is
+     * asked for the room the answer needs.
+     */
+    const val CLOUD_MAX_TOKENS = 8192
+
+    /**
+     * The room asked for when even that was not enough.
+     *
+     * A very long menu — a wall of dishes, each with its own description —
+     * can need more than 8k tokens. The same question with a wider window
+     * answers, so the window is widened once before the scan gives up.
+     */
+    const val CLOUD_RETRY_MAX_TOKENS = 16384
 
     /** Competition policy: always try Gemini Nano before using Firebase cloud AI. */
     private val INFERENCE_MODE = InferenceMode.PREFER_ON_DEVICE
@@ -42,16 +79,20 @@ object HybridAi {
      * on-device runtime is shared via AICore; config is per-instance.
      */
     fun model(maxOutputTokens: Int = 1024): GenerativeModel =
+        model(CLOUD_MODEL, maxOutputTokens)
+
+    /** A model of a given name — the catalogue moves, the menu must not. */
+    fun model(modelName: String, maxOutputTokens: Int = 1024): GenerativeModel =
         Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
-                modelName = CLOUD_MODEL,
+                modelName = modelName,
                 generationConfig = generationConfig {
                     this.maxOutputTokens = maxOutputTokens
                     temperature = TEMPERATURE
                 },
                 onDeviceConfig = OnDeviceConfig(
                     mode = INFERENCE_MODE,
-                    maxOutputTokens = maxOutputTokens,
+                    maxOutputTokens = maxOutputTokens.coerceAtMost(ON_DEVICE_MAX_TOKENS),
                     modelOption = com.google.firebase.ai.OnDeviceModelOption.STABLE,
                 )
             )

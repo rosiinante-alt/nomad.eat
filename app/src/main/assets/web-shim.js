@@ -217,12 +217,14 @@
       base64 = await blobToBase64(blob);
     }
     // The scan runs on the phone; this promise settles when the result lands.
+    // The phone ends a lost scan itself, so this wait is only longer than
+    // the phone's own patience.
     const ack = JSON.parse(call("scan", base64, kind || "camera") || "{}");
     if (!ack.id) throw new Error("Could not read that menu — try better light and a straighter shot.");
     const res = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         if (pendingScans.delete(ack.id)) reject(new Error("That scan took too long — try again in better light."));
-      }, 120000);
+      }, 460000);
       pendingScans.set(ack.id, {
         resolve: (r) => { clearTimeout(timer); resolve(r); },
         reject: (m) => { clearTimeout(timer); reject(m); },

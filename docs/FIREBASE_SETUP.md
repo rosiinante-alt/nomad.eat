@@ -36,14 +36,36 @@ fallback needs it. Follow these steps in order, then drop the real file in.
 
 ## 4. App Check debug token (so cloud fallback works in dev builds)
 
+A debug build talks to the cloud with a **debug token**: the App Check SDK
+mints one, and the Firebase console has to know it. Without that, every cloud
+call is refused and the app falls back to the on-device decoder.
+
 1. Build & run the app once on your device/emulator (see BUILDING.md).
-2. In **Logcat**, filter for `DebugAppCheckProvider`. You'll see a line like:
-   `Enter this debug secret into the allow list in the Firebase Console: 1234abcd-...`
-3. Copy that token.
-4. Firebase console → **App Check → Apps →** your Android app → overflow menu
-   (⋮) → **Manage debug tokens** → **Add debug token** → paste → save.
-5. Check **App Check → APIs** tab: the "Firebase AI Logic" row must say
+2. Find the token it minted. Either in **Logcat** — filter for
+   `DebugAppCheckProvider`, you will see
+   `Enter this debug secret into the allow list in the Firebase Console: …` —
+   or straight from the device:
+
+   ```bash
+   adb shell "run-as eat.nomad cat shared_prefs/com.google.firebase.appcheck.debug.store.*.xml"
+   ```
+
+3. Register an attestation provider first, so the app leaves *Unregistered*:
+   Firebase console → **App Check → Apps →** your Android app → the ⊕ next to
+   **Play Integrity** → paste the **SHA-256** of the signing certificate of
+   the build (for a debug build: `keytool -list -v -keystore ~/.android/debug.keystore`)
+   → **Register**.
+4. **App Check → Apps →** your app → overflow menu (⋮) → **Manage debug
+   tokens** → **Add debug token** → paste the token → **Register**.
+5. Leave **enforcement off** for the demo: the emulator has no Play Integrity,
+   and a registered debug token is accepted either way.
+6. Check **App Check → APIs** tab: the "Firebase AI Logic" row must say
    **Enforced**. If it says Unenforced, enforce it there.
+
+> The token belongs to one install. It is minted once and kept in the app's
+> private storage, so it survives restarts and reinstalls — but **clearing the
+> app's data mints a new one**, and the old entry then no longer helps.
+> Re-read the token after any `pm clear`.
 
 ### Fast path: the CLI
 
@@ -59,9 +81,25 @@ with the same `~/.android/debug.keystore`. A different machine (or a release
 build) produces a different token and needs its own entry.
 
 > Without a registered token the cloud fallback fails with
-> `403 App attestation failed`. The app shows a friendly message and the
+> `Firebase App Check token is invalid`. The app shows a friendly message and the
 > offline path (deterministic order templates + on-device Nano) keeps working,
 > so this only affects the cloud leg.
+
+### When the cloud answers but refuses
+
+Two failures happen after the token is registered, and they look alike:
+
+- `This model models/<name> is no longer available to new users` — Google
+  retired the model. `HybridAi.CLOUD_MODELS` lists the models in the order
+  they are tried, so the next name answers; add the new name to that list.
+- `Firebase AI Logic API has not been used in project … or it is disabled` —
+  the API is not enabled: console → **AI Logic → Get started** and let the
+  workflow enable it.
+- `Content generation stopped. Reason: MAX_TOKENS` — the menu was longer than
+  the window the model was given. The cloud is asked for
+  `HybridAi.CLOUD_MAX_TOKENS` (8k) and for twice that when even that is not
+  enough, so this only shows up on a very long menu; a shorter answer for the
+  same photo comes from the on-device decoder.
 
 ## 5. Your test device (for the offline/on-device story)
 

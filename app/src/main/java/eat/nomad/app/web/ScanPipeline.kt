@@ -258,14 +258,28 @@ class ScanPipeline(private val context: Context) {
      */
     private suspend fun decodeMenu(ocr: OcrResult, page: MenuPage): Decoded {
         if (System.currentTimeMillis() > cloudBlockedUntil) {
+            val started = System.currentTimeMillis()
             val answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
-            answer.getOrNull()?.let { return Decoded(it.value, it.source, null, null) }
+            answer.getOrNull()?.let { hit ->
+                if (BuildConfig.DEBUG) {
+                    val seconds = (System.currentTimeMillis() - started) / 1000
+                    android.util.Log.i(
+                        "NomadScan",
+                        "Cloud menu: ${hit.value.restaurantContext} || ${hit.value.dishes.size} dishes, " +
+                            "${hit.value.sections.size} sections, ${hit.value.menuLanguage}, ${seconds}s",
+                    )
+                }
+                return Decoded(hit.value, hit.source, null, null)
+            }
             val error = answer.exceptionOrNull()
             if (error != null && isCloudBlocked(error)) {
                 cloudBlockedUntil = System.currentTimeMillis() + CLOUD_RETRY_MS
                 android.util.Log.w("NomadScan", "Cloud AI blocked (${error.message}) — decoding on device")
             } else {
-                android.util.Log.w("NomadScan", "AI decode unavailable — decoding on device")
+                android.util.Log.w(
+                    "NomadScan",
+                    "AI decode unavailable (${error?.javaClass?.simpleName}: ${error?.message}) — decoding on device",
+                )
             }
         }
         val local = LocalMenuDecoder(Graph.phraseTranslator).decode(page)
@@ -301,12 +315,26 @@ class ScanPipeline(private val context: Context) {
 
     // ---------------- OCR ----------------
 
-    /** Runs every bundled script recognizer and keeps the most plausible read. */
+    /**
+     * Reads the page with as few passes as it takes.
+     *
+     * Most menus are written in one script, and the recognizer of that script
+     * reads them whole: one pass is enough, and every pass costs seconds on a
+     * slow phone. When the page still holds ink that the Latin recognizer
+     * could not see — a menu printed in Chinese beside English — the other
+     * recognizers run too, and the read that looks most like the page wins.
+     */
     private suspend fun bestOcr(bitmap: Bitmap): OcrResult {
-        val runs = listOf("en", "ja", "zh", "ko").map { script ->
+        val latin = runCatching { Graph.ocr.recognizeDetailed(bitmap, "en") }.getOrNull()
+        if (latin != null && latinReadsThePage(latin, bitmap)) {
+            return latin.copy(script = "en")
+        }
+
+        val runs = listOf("ja", "zh", "ko").map { script ->
             runCatching { script to Graph.ocr.recognizeDetailed(bitmap, script) }
                 .getOrNull()
-        }.filterNotNull()
+        }.filterNotNull().toMutableList()
+        if (latin != null) runs += "en" to latin
         if (runs.isEmpty()) throw ScanException("The text recognizer is not ready — try again in a moment.")
 
         fun scriptOf(text: String): String = when {
@@ -332,6 +360,63 @@ class ScanPipeline(private val context: Context) {
     }
 
     // ---------------- helpers ----------------
+
+    /**
+     * Is the Latin read the whole page?
+     *
+     * Two things have to hold: the recognizer found lines, and the ink of the
+     * page is mostly inside them. Ink left outside is text the Latin
+     * recognizer cannot read — the sign of a menu printed in another script.
+     */
+    private fun latinReadsThePage(result: OcrResult, bitmap: Bitmap): Boolean {
+        if (result.lines.size < 3 || result.text.length < 8) return false
+        val unread = unreadInkShare(bitmap, result.lines)
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i(
+                "NomadScan",
+                "OCR one pass: ${result.lines.size} lines, ${"%.3f".format(unread)} of the ink left unread",
+            )
+        }
+        return unread < UNREAD_INK_LIMIT
+    }
+
+    /**
+     * The share of the dark pixels of the photo that no recognized line covers.
+     *
+     * The pixels are read on a coarse grid: the answer only has to tell a page
+     * that was read whole from a page that keeps text nobody read.
+     */
+    private fun unreadInkShare(bitmap: Bitmap, lines: List<OcrLine>): Float = runCatching {
+        val w = bitmap.width
+        val h = bitmap.height
+        val row = IntArray(w)
+        var total = 0
+        var inside = 0
+        var y = 0
+        while (y < h) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1)
+            var x = 0
+            while (x < w) {
+                val rgb = row[x]
+                val lum = (((rgb shr 16) and 0xFF) * 299 + ((rgb shr 8) and 0xFF) * 587 + (rgb and 0xFF) * 114) / 1000
+                if (lum < INK_LIMIT) {
+                    total++
+                    var covered = false
+                    for (line in lines) {
+                        val b = line.box
+                        if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) {
+                            covered = true
+                            break
+                        }
+                    }
+                    if (covered) inside++
+                }
+                x += INK_STEP
+            }
+            y += INK_STEP
+        }
+        if (total == 0) 0f else (total - inside).toFloat() / total
+    }.getOrDefault(1f)
 
     private fun decodeDownscaled(bytes: ByteArray, maxDim: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -418,6 +503,19 @@ class ScanPipeline(private val context: Context) {
         private const val MAX_DIMENSION = 1600
         private const val MIN_CONFIDENCE = 0.5
         private const val MAX_SAVED = 24
+
+        /** How dark a pixel has to be to count as ink on the page. */
+        private const val INK_LIMIT = 140
+
+        /** The grid the ink is counted on: every third pixel is enough. */
+        private const val INK_STEP = 3
+
+        /**
+         * How much of the page may stay unread before the other recognizers
+         * are asked as well. A page printed in one script leaves a few marks
+         * of ornament unread; a page in two scripts leaves whole lines.
+         */
+        private const val UNREAD_INK_LIMIT = 0.2f
 
         /** How long a blocked cloud stays skipped before it is tried again. */
         private const val CLOUD_RETRY_MS = 5 * 60_000L
