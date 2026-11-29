@@ -65,19 +65,30 @@ class NomadBridge(private val activity: MainActivity) {
 
     // ---------------- scan ----------------
 
+    /**
+     * Starts a scan and returns straight away: OCR and the AI call take
+     * seconds, and a blocking bridge call would freeze the page (and the
+     * "Reading dishes…" animation) for the whole time. The result comes back
+     * as a "scan-result" event.
+     */
     @JavascriptInterface
     fun scan(dataUrl: String, kind: String): String {
+        val id = "scan-${System.nanoTime()}"
         val base64 = dataUrl.substringAfter("base64,", dataUrl)
-        return try {
-            val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
-            val result = runBlocking { withTimeout(SCAN_TIMEOUT_MS) { pipeline.scan(bytes) } }
-            json.encodeToString(result)
-        } catch (e: ScanException) {
-            json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
-        } catch (e: Exception) {
-            android.util.Log.e(TAG, "scan failed", e)
-            json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
+        Graph.appScope.launch {
+            val payload = try {
+                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                val result = withTimeout(SCAN_TIMEOUT_MS) { pipeline.scan(bytes) }
+                json.encodeToString(result)
+            } catch (e: ScanException) {
+                json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "scan failed", e)
+                json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
+            }
+            push("scan-result", "\"id\":\"$id\",\"result\":$payload")
         }
+        return """{"id":"$id","pending":true}"""
     }
 
     /**

@@ -46,7 +46,12 @@ class MenuTextRecognizer {
         val text = recognizerFor(languageCode).process(image).await()
         val lines = text.textBlocks.flatMap { block ->
             block.lines.mapNotNull { line ->
-                line.text.takeIf { it.isNotBlank() }?.let { OcrLine(it, line.boundingBox ?: Rect()) }
+                val box = line.boundingBox ?: Rect()
+                val words = line.elements.mapNotNull { element ->
+                    element.text.trim().takeIf { it.isNotEmpty() }
+                        ?.let { OcrWord(it, element.boundingBox ?: Rect()) }
+                }
+                line.text.takeIf { it.isNotBlank() }?.let { OcrLine(it, box, words) }
             }
         }
         return OcrResult(text.text, lines, languageCode)
@@ -58,7 +63,16 @@ class MenuTextRecognizer {
 }
 
 /** One recognized line with its pixel rect on the source photo. */
-data class OcrLine(val text: String, val box: Rect)
+data class OcrLine(val text: String, val box: Rect, val words: List<OcrWord> = emptyList())
+
+/**
+ * One recognized word with its own pixel rect.
+ *
+ * Words are what make a menu readable: the dish name sits in one column and
+ * its price in another, and only the word boxes say which name belongs to
+ * which price.
+ */
+data class OcrWord(val text: String, val box: Rect)
 
 /** OCR output: full text (for the decoder prompt) + per-line geometry (for overlays). */
 data class OcrResult(val text: String, val lines: List<OcrLine>, val script: String = "en")

@@ -4,10 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
+import eat.nomad.app.BuildConfig
 import eat.nomad.app.Graph
 import eat.nomad.app.ai.AiSource
 import eat.nomad.app.ai.DecodedMenu
 import eat.nomad.app.ai.LocalMenuDecoder
+import eat.nomad.app.ai.MenuPage
+import eat.nomad.app.ai.PageLine
+import eat.nomad.app.ai.PageWord
+// The frontend's own box shape is called Box here; the OCR geometry is not.
+import eat.nomad.app.ai.Box as PixelBox
 import eat.nomad.app.visual.ColorSampler
 import eat.nomad.app.visual.MenuAnchorer
 import eat.nomad.app.ocr.OcrLine
@@ -64,7 +70,8 @@ class ScanPipeline(private val context: Context) {
         val romanized: String,
         val priceText: String,
         val box: Box,
-        val kind: String = "dish",
+        /** "dish" or "heading" — absent lets the frontend decide from the text. */
+        val kind: String? = null,
         val confidence: Double = 1.0,
         val allergens: List<String> = emptyList(),
         val dietaryTags: List<String> = emptyList(),
@@ -125,8 +132,26 @@ class ScanPipeline(private val context: Context) {
         if (ocr.text.length < 8 || ocr.lines.size < 3) {
             throw ScanException("No menu text found — hold the phone steady over the menu.")
         }
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i("NomadScan", "OCR ${bitmap.width}x${bitmap.height} lines=" + ocr.lines.joinToString(" | ") { "${it.text}[${it.box.left},${it.box.top},${it.box.right},${it.box.bottom}]" })
+        }
 
-        val answer = decodeMenu(ocr)
+        val page = MenuPage(
+            ocr.lines.map { line ->
+                PageLine(
+                    text = line.text,
+                    box = PixelBox(line.box.left, line.box.top, line.box.right, line.box.bottom),
+                    words = line.words.map { word ->
+                        PageWord(word.text, PixelBox(word.box.left, word.box.top, word.box.right, word.box.bottom))
+                    },
+                )
+            },
+        )
+        // Keep the raw page next to the scan: the decoder can be replayed on it
+        // without a camera, which is how the layout rules are tuned.
+        runCatching { File(dir, "last-ocr.json").writeText(json.encodeToString(page)) }
+
+        val answer = decodeMenu(ocr, page)
         val decoded: DecodedMenu = answer.menu
         val anchorer = MenuAnchorer()
         val taken = HashSet<Int>()
@@ -147,7 +172,9 @@ class ScanPipeline(private val context: Context) {
                 romanized = dish.romanized.ifBlank { dish.localName },
                 priceText = dish.priceText,
                 box = pixelBox(union, w, h),
-                kind = "dish",
+                // The AI leaves this unset so the frontend reads the text; the
+                // offline decoder knows and says what each line is.
+                kind = answer.kinds?.getOrNull(index),
                 confidence = dish.confidence,
                 allergens = dish.allergens.mapNotNull(::normalizeAllergen).distinct(),
                 dietaryTags = dish.dietaryTags.map { it.trim().lowercase().replace(' ', '_') },
@@ -229,10 +256,10 @@ class ScanPipeline(private val context: Context) {
      * A blocked cloud is not retried on every scan: the traveller waits seconds
      * for nothing. The cloud is tried again after a short pause.
      */
-    private suspend fun decodeMenu(ocr: OcrResult): Decoded {
+    private suspend fun decodeMenu(ocr: OcrResult, page: MenuPage): Decoded {
         if (System.currentTimeMillis() > cloudBlockedUntil) {
             val answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
-            answer.getOrNull()?.let { return Decoded(it.value, it.source, null) }
+            answer.getOrNull()?.let { return Decoded(it.value, it.source, null, null) }
             val error = answer.exceptionOrNull()
             if (error != null && isCloudBlocked(error)) {
                 cloudBlockedUntil = System.currentTimeMillis() + CLOUD_RETRY_MS
@@ -241,8 +268,15 @@ class ScanPipeline(private val context: Context) {
                 android.util.Log.w("NomadScan", "AI decode unavailable — decoding on device")
             }
         }
-        val local = LocalMenuDecoder(Graph.phraseTranslator).decode(ocr)
-        return Decoded(local.menu, AiSource.ON_DEVICE, local.lineIndex)
+        val local = LocalMenuDecoder(Graph.phraseTranslator).decode(page)
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i(
+                "NomadScan",
+                "Offline menu: " + local.menu.restaurantContext + " || " +
+                    local.menu.dishes.mapIndexed { i, d -> "${d.localName}=${d.priceText}[${local.kinds.getOrNull(i)}]" }.joinToString(" | "),
+            )
+        }
+        return Decoded(local.menu, AiSource.ON_DEVICE, local.lineIndex, local.kinds)
     }
 
     /** App Check / auth failures will not fix themselves between two scans. */
@@ -256,6 +290,7 @@ class ScanPipeline(private val context: Context) {
         val menu: DecodedMenu,
         val source: AiSource,
         val lineIndex: List<Int>?,
+        val kinds: List<String>?,
     )
 
     private fun readManifest(dir: File): List<ManifestEntry> = runCatching {
