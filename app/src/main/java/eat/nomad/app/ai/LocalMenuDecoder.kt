@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -47,13 +48,16 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     var trace = false
 
     suspend fun decode(page: MenuPage): Result {
-        val lang = detectLanguage(page)
-        this.lang = lang
+        // The geometry of the page comes first: the language of the menu is
+        // read from the lines that stand on their own, and how close two
+        // lines have to stand to be read as one is a share of the page.
         val pageHeight = page.height
         stackGap = (pageHeight * STACK_GAP_RATIO).toInt().coerceAtLeast(12)
         priceGap = (pageHeight * PRICE_GAP_RATIO).toInt().coerceAtLeast(36)
         val heights = page.lines.flatMap { it.words }.map { it.box.height() }.sorted()
         bodyHeight = if (heights.isEmpty()) 24 else heights[heights.size / 2]
+        val lang = detectLanguage(page)
+        this.lang = lang
         val entries = readEntries(page.lines, lang)
         if (entries.isEmpty()) {
             return Result(
@@ -257,7 +261,11 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         val counts = HashMap<String, Int>()
         for (token in tokens) {
             val price = token.price ?: continue
-            val symbol = price.takeWhile { !it.isDigit() && it != '.' && it != ',' }
+            // The sign is printed before the number ("€6,50") or after it
+            // ("7,90 €"): both are the sign of the same price.
+            val head = price.takeWhile { !it.isDigit() && it != '.' && it != ',' }
+            val tail = price.takeLastWhile { !it.isDigit() && it != '.' && it != ',' }
+            val symbol = if (head.isNotEmpty()) head else tail
             if (symbol.isEmpty()) continue
             counts[symbol] = (counts[symbol] ?: 0) + 1
         }
@@ -363,6 +371,42 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 merged[token.id]?.let { out[index] = it }
             }
             out.removeAll { it.id in mergedAway }
+        }
+
+        // "7,90" and "€" printed apart: the price is the two of them.
+        val signed = HashMap<Int, Token>()
+        val signedAway = HashSet<Int>()
+        for (line in out.groupBy { it.line }.values) {
+            val ordered = line.sortedBy { it.box.left }
+            for (index in 0 until ordered.size - 1) {
+                val first = ordered[index]
+                val second = ordered[index + 1]
+                if (first.price != null || second.price != null) continue
+                if (first.id in signedAway || second.id in signedAway) continue
+                // The sign stands right next to the number it belongs to.
+                if (second.box.left - first.box.right > PRICE_SIGN_GAP) continue
+                val head = first.text.trim()
+                val tail = second.text.trim()
+                // The sign before the number ("€ 6,50") always belongs to it.
+                // The sign after the number ("7,90 €") belongs to it when the
+                // number is a price and not a quantity.
+                val together = (CURRENCY_SIGN.matches(head) && PRICE_NUMBER.matches(tail)) ||
+                    (CURRENCY_SIGN.matches(tail) && DECIMAL_PRICE.matches(head))
+                if (!together) continue
+                signedAway += second.id
+                signed[first.id] = Token(
+                    first.id, "$head $tail",
+                    Box(first.box.left, first.box.top, second.box.right, second.box.bottom),
+                    first.line, normalizePrice("$head $tail"),
+                    Box(first.box.left, first.box.top, second.box.right, second.box.bottom), "",
+                )
+            }
+        }
+        if (signed.isNotEmpty()) {
+            for ((index, token) in out.withIndex()) {
+                signed[token.id]?.let { out[index] = it }
+            }
+            out.removeAll { it.id in signedAway }
         }
 
         // A price printed without its currency sign ("128" under a row of
@@ -782,10 +826,23 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (word.length == 1) return !isShortWord(word)
         // A short word of the language is a word: "IN", "ON", "DE".
         if (word.length <= 2 && word.lowercase() in funcWords()) return false
-        val latin = word.filter { it in 'a'..'z' || it in 'A'..'Z' }
+        // Every letter counts, accent or not: "Brás" is a word, not a crumb.
+        val latin = word.filter { it.isLetter() }
         if (latin.isEmpty()) return false
         if (latin.length * 2 < word.length) return false
-        return latin.none { it.lowercaseChar() in "aeiouy" }
+        return latin.none { isVowel(it) }
+    }
+
+    /**
+     * Is this letter a vowel? An accented one is too: "á" is an "a".
+     */
+    private fun isVowel(letter: Char): Boolean {
+        val lower = letter.lowercaseChar()
+        if (lower in 'a'..'z') return lower in "aeiouy"
+        val plain = Normalizer.normalize(letter.toString(), Normalizer.Form.NFD)
+            .firstOrNull { it !in '\u0300'..'\u036f' }
+            ?: return false
+        return plain.lowercaseChar() in "aeiouy"
     }
 
     /**
@@ -896,7 +953,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             val previous = segments.last().lastOrNull()
             if (previous != null) {
                 // A crumb printed between two words does not open a gap
-                // between them: "Sopa [de] marisco" is one name.
+                // between them: the name stays one name.
                 val gap = if (crumbs > 0) 0 else token.box.left - previous.box.right
                 val joins = gap <= threshold && token.text.trim() != "&"
                 if (!joins) segments.add(mutableListOf())
@@ -1180,14 +1237,17 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         // The names of the dishes are printed on the top lines of the page:
         // a line printed under another one is the translation of it.
         val tops = topLines(page.lines).joinToString(" ") { it.text }.lowercase()
+        val words = wordsOf(tops)
         // A menu printed in euros is written in one of the languages of the
         // euro zone: the words of the menu tell which one it is.
-        if (page.text.contains('€') || page.text.contains("EUR", true)) {
-            val best = EURO_LANGUAGES.maxByOrNull { countMarkers(tops, it) }
-            if (best != null && countMarkers(tops, best) > 0) return best
-            return if (countMarkers(tops, "en") > 0) "en" else "es"
-        }
+        val inEuro = page.text.contains('€') || page.text.contains("EUR", true)
+        val languages = if (inEuro) EURO_LANGUAGES else LANG_WORDS.keys.toList()
+        val best = bestLanguage(words, languages)
+        // The words of the menu have to say something: a page of names that
+        // tell no language is left to the signs it is printed with.
+        if (best != null && languageScore(words, best) >= LANGUAGE_SCORE) return best
         return when {
+            inEuro -> "en"
             page.text.contains('£') -> "en"
             page.text.contains('₹') -> "hi"
             LATIN_PT.any { it in lower } -> "pt"
@@ -1201,38 +1261,113 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     private fun topLines(lines: List<PageLine>): List<PageLine> =
         lines.filterIndexed { index, line -> !stackedUnder(line, lines, index) }
 
-    /** How many words of the text belong to one language. */
-    private fun countMarkers(text: String, language: String): Int {
-        val markers = LANG_WORDS[language] ?: return 0
+    /** The words of a text, ready to be read against the marker tables. */
+    private fun wordsOf(text: String): List<String> =
+        text.split(' ', '\n', '\t', ',', '.', '(', ')', ':', ';', '!', '?', '"', '\'')
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+
+    /** How strongly a word is printed in the language that owns it. */
+    private val OWN_WORD = 3
+
+    /** How strongly a word is printed in a language it only resembles. */
+    private val OWN_PREFIX = 2
+
+    /** How strongly a word is printed in a language it shares with its family. */
+    private val COMMON_WORD = 1
+
+    /**
+     * The languages a word is printed in, and how strongly each of them does.
+     *
+     * A word that is printed exactly as one language owns it belongs to that
+     * language and to no other: "salade" is French even though English knows
+     * "salad" too. Only a word no language owns exactly is read against the
+     * tables more loosely: "champinones" is the Spanish "champiñón" without
+     * its accent.
+     */
+    private fun wordPoints(word: String): Map<String, Int> {
+        val out = HashMap<String, Int>()
+        for ((language, markers) in LANG_WORDS) {
+            if (word in markers.own) {
+                out[language] = OWN_WORD
+            }
+        }
+        if (out.isNotEmpty()) return out
+        for ((language, markers) in LANG_WORDS) {
+            if (word in markers.common) {
+                out[language] = COMMON_WORD
+            }
+        }
+        if (out.isNotEmpty()) return out
+        for ((language, markers) in LANG_WORDS) {
+            for (marker in markers.own) {
+                if (near(word, marker)) {
+                    out[language] = OWN_PREFIX
+                    break
+                }
+            }
+        }
+        if (out.isNotEmpty()) return out
+        for ((language, markers) in LANG_WORDS) {
+            for (marker in markers.common) {
+                if (near(word, marker)) {
+                    out[language] = COMMON_WORD
+                    break
+                }
+            }
+        }
+        return out
+    }
+
+    /** Is this word the marker with an ending, or the marker without one? */
+    private fun near(word: String, marker: String): Boolean {
+        if (marker.length < 5) return false
+        val difference = word.length - marker.length
+        if (difference in 1..2) return word.startsWith(marker)
+        if (difference in -2..-1) return marker.startsWith(word)
+        return false
+    }
+
+    /**
+     * How much of a text is written in one language.
+     *
+     * The words the language owns count more than the ones it shares with
+     * the languages of its family: "gazpacho" says Spanish, "de" only says
+     * the menu is written in a Romance language.
+     */
+    private fun languageScore(words: List<String>, language: String): Int {
+        var score = 0
+        for (word in words) score += wordPoints(word)[language] ?: 0
+        return score
+    }
+
+    /** How many words of the text the language owns. */
+    private fun ownCount(words: List<String>, language: String): Int {
         var count = 0
-        for (word in text.split(' ', '\n', ',', '.', '(', ')')) {
-            val w = word.lowercase().trim('"', '\'')
-            if (w.isEmpty()) continue
-            if (markers.any { w == it || (it.length >= 4 && w.startsWith(it)) }) count++
+        for (word in words) {
+            val points = wordPoints(word)[language] ?: 0
+            if (points >= OWN_PREFIX) count++
         }
         return count
     }
 
     /**
-     * The language a printed line is in, when its words give it away.
+     * The language a text is written in, when its words give it away.
      *
-     * The words that give a language away are the ones no other menu
-     * language uses the same way: "gazpacho" is Spanish, "platter" is
-     * English. A line of such words is in that language.
+     * When two languages score the same, the one that owns more of the
+     * words wins: a menu that says "gazpacho" is Spanish, not Portuguese.
      */
-    private fun lineLanguage(words: List<String>): String? {
+    private fun bestLanguage(words: List<String>, languages: List<String>): String? {
         var best: String? = null
-        var bestCount = 0
-        for (language in LANG_WORDS.keys) {
-            val markers = LANG_WORDS[language] ?: continue
-            var count = 0
-            for (word in words) {
-                val w = word.lowercase().trim('"', '\'')
-                if (w.isEmpty()) continue
-                if (markers.any { w == it || (it.length >= 4 && w.startsWith(it)) }) count++
-            }
-            if (count > bestCount) {
-                bestCount = count
+        var bestScore = 0
+        var bestOwn = 0
+        for (language in languages) {
+            val score = languageScore(words, language)
+            if (score == 0) continue
+            val own = ownCount(words, language)
+            if (score > bestScore || (score == bestScore && own > bestOwn)) {
+                bestScore = score
+                bestOwn = own
                 best = language
             }
         }
@@ -1249,26 +1384,53 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     private fun glossLines(lines: List<PageLine>, lang: String): Set<Int> {
         val out = HashSet<Int>()
         if (!isLatin(lang)) return out
-        // How many lines the page has in each language: a translation printed
-        // under every dish is a language of the page, a dish name that is
-        // written in another language is not.
-        val counts = HashMap<String, Int>()
+        // The language of every printed line.
         val lineLang = HashMap<Int, String>()
+        var inLanguage = 0
         for ((index, line) in lines.withIndex()) {
             val words = line.words.map { it.text }.filter { it.isNotBlank() }
             if (words.isEmpty()) continue
-            val language = lineLanguage(words) ?: continue
+            val language = bestLanguage(words.map { it.trim().lowercase() }, LANG_WORDS.keys.toList())
+            if (language == null) continue
             lineLang[index] = language
-            counts[language] = (counts[language] ?: 0) + 1
+            if (language == lang) inLanguage++
         }
-        for ((index, language) in lineLang) {
+        // Without enough of the menu in its own language, nothing is a gloss.
+        if (inLanguage < GLOSS_LINES) return out
+        // The line printed right under every line of the menu.
+        val below = HashMap<Int, Int>()
+        for ((index, line) in lines.withIndex()) {
+            var best: Int? = null
+            var bestTop = Int.MAX_VALUE
+            for ((other, otherLine) in lines.withIndex()) {
+                if (other == index) continue
+                // The line has to start below the line it is printed under.
+                if (otherLine.box.top < line.box.top) continue
+                if (horizontalOverlap(otherLine.box, line.box) <= 0) continue
+                // The closest one below is the one it stands on: the printed
+                // lines of a dish share their top, the translation of it
+                // starts a little lower.
+                if (otherLine.box.top < bestTop) {
+                    bestTop = otherLine.box.top
+                    best = other
+                }
+            }
+            if (best != null) below[index] = best
+        }
+        // A menu that prints the translation of every dish under it does it
+        // with every dish: a dish written in another language now and then is
+        // a dish, not a translation.
+        var pairs = 0
+        var foreign = 0
+        for ((index, other) in below) {
+            if (lineLang[index] != lang) continue
+            pairs++
+            val language = lineLang[other] ?: continue
             if (language == lang) continue
-            if ((counts[language] ?: 0) < GLOSS_LINES) continue
-            // A line in another language is a gloss when it is printed under
-            // the name of a dish. On its own it is a dish of that language.
-            if (!stackedUnder(lines[index], lines, index)) continue
-            out += index
+            foreign++
+            out += other
         }
+        if (foreign < GLOSS_LINES || foreign * 2 < pairs) out.clear()
         return out
     }
 
@@ -1308,10 +1470,28 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return out
     }
 
-    private fun priceNumber(price: String): Double =
-        price.filter { it.isDigit() || it == '.' || it == ',' }
-            .replace(",", "")
-            .toDoubleOrNull() ?: 0.0
+    /**
+     * The value of a price, as a number.
+     *
+     * A menu of the continent writes its prices with a comma: "6,50" is six
+     * euros and fifty, not six hundred and fifty. When both separators are
+     * printed, the last one is the decimal one.
+     */
+    private fun priceNumber(price: String): Double {
+        val digits = price.filter { it.isDigit() || it == '.' || it == ',' }
+        val comma = digits.lastIndexOf(',')
+        val dot = digits.lastIndexOf('.')
+        val text = when {
+            comma >= 0 && dot >= 0 ->
+                if (comma > dot) digits.replace(".", "").replace(',', '.')
+                else digits.replace(",", "")
+            // "1,234" is a thousand and something, "6,50" is six fifty.
+            comma >= 0 && digits.length - comma - 1 == 3 -> digits.replace(",", "")
+            comma >= 0 -> digits.replace(',', '.')
+            else -> digits
+        }
+        return text.toDoubleOrNull() ?: 0.0
+    }
 
     private companion object {
         const val MAX_TRANSLATIONS = 40
@@ -1386,6 +1566,18 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         /** A price whose currency sign the OCR read as a letter ("E7.00"). */
         val LEADING_LETTER_PRICE = Regex("""([A-Za-z])\s?(\d{1,5}(?:[.,]\d{1,2})?)""")
 
+        /** The sign of a currency, printed on its own. */
+        val CURRENCY_SIGN = Regex("""^\p{Sc}$""")
+
+        /** A price with its decimal part: "7,90", "6.50". */
+        val DECIMAL_PRICE = Regex("""^\d{1,5}[.,]\d{1,2}$""")
+
+        /** A number that can be a price: "7,90", "12". */
+        val PRICE_NUMBER = Regex("""^\d{1,5}(?:[.,]\d{1,2})?$""")
+
+        /** How far a currency sign may stand from the number it belongs to. */
+        const val PRICE_SIGN_GAP = 24
+
         /** The half of a price that lost its decimal point ("€11" + "00"). */
         val DECIMAL_PART = Regex("""\d{2}""")
 
@@ -1437,58 +1629,121 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         /**
          * The words that give a language away.
          *
-         * Only words no other menu language uses the same way: "gazpacho" is
-         * Spanish, "platter" is English. They are what tells the name of a
-         * dish apart from the translation printed under it.
+         * `own` are the words the language uses the way no other menu
+         * language uses them: "gazpacho" is Spanish, "platter" is English.
+         * They are what tells the name of a dish apart from the translation
+         * printed under it.
+         *
+         * `common` are the words the languages of a family share: they show
+         * the family a menu is written in, not the language itself.
          */
-        val LANG_WORDS: Map<String, Set<String>> = mapOf(
-            "en" to setOf(
-                "with", "and", "the", "served", "fresh", "home", "made", "platter", "rice",
-                "cooked", "seafood", "soup", "meats", "cured", "custard", "cinnamon",
-                "ice", "cream", "style", "fried", "grilled", "roasted", "boiled", "steamed",
-                "vegetables", "lemon", "garlic", "olive", "herbs", "baked", "side",
-                "starter", "main", "dessert", "includes", "choice", "liter", "beer", "wine",
-                "sangria", "coffee", "water", "sandwich", "burger", "fries", "broth",
-                "stew", "noodles", "toast", "juice", "soup", "chicken", "pork", "beef",
-                "lamb", "fish", "shrimp", "salad", "tomato", "cucumber", "mushroom",
+        data class LangWords(val own: Set<String>, val common: Set<String> = emptySet())
+
+        val LANG_WORDS: Map<String, LangWords> = mapOf(
+            "en" to LangWords(
+                own = setOf(
+                    "with", "and", "the", "served", "fresh", "home-made", "homemade", "platter",
+                    "cooked", "cured", "custard", "cinnamon", "cream", "ice", "style", "fried",
+                    "grilled", "roasted", "boiled", "steamed", "vegetables", "lemon", "garlic",
+                    "olive", "herbs", "baked", "starter", "dessert", "includes", "choice",
+                    "liter", "beer", "wine", "sangria", "coffee", "water", "sandwich", "burger",
+                    "fries", "broth", "stew", "noodles", "toast", "juice", "soup", "chicken",
+                    "pork", "beef", "lamb", "fish", "shrimp", "salad", "tomato", "cucumber",
+                    "mushroom", "seafood", "meats", "meat", "rice", "trout", "bass", "mint",
+                    "egg", "cheese", "miso", "vegetable", "sauce", "ham", "bacon", "onion",
+                    "potato", "pepper", "lentil", "tofu", "bowl", "roll", "gratin", "risotto",
+                    "gnocchi", "omelette", "omelet", "pancake", "waffle", "tart", "fillet",
+                    "mushrooms", "peas", "beans", "carrot", "cucumber", "aubergine", "courgette",
+                ),
+                common = setOf("of", "a", "an", "in", "on", "or", "to", "for", "per"),
             ),
-            "es" to setOf(
-                "casero", "casera", "caseras", "frito", "frita", "cocido", "cocida",
-                "marisco", "gazpacho", "tortilla", "patatas", "alcachofas", "verduras",
-                "moruna", "azafrán", "almendras", "almejas", "lubina", "hinojo", "arroz",
-                "paella", "cerdo", "huevo", "huevos", "queso", "cebolla", "pimientos",
-                "piquillo", "natillas", "canela", "helado", "vainilla", "fresa", "turrón",
-                "sopa", "ensalada", "pescado", "ternera", "cordero", "trucha", "menta",
-                "embutidos", "ibéricos", "fruta", "judía", "guarnición", "entrante",
-                "segundo", "postre", "primero", "ración", "verdura", "gambas", "pulpo",
+            "es" to LangWords(
+                own = setOf(
+                    "sopa", "carne", "pescado", "pollo", "ternera", "cordero", "huevo", "huevos",
+                    "queso", "vino", "agua", "comida", "cena", "menú", "ración", "plato",
+                    "carta", "entrante", "principio", "principales", "principal", "primero",
+                    "segundo", "postre", "para", "compartir",
+                    "bebida", "bebidas", "marisco", "almejas", "lubina", "trucha", "cazuela",
+                    "guiso", "verdura", "verduras", "patatas", "alcachofas", "piquillo",
+                    "azafrán", "almendras", "moruna", "natillas", "canela", "helado",
+                    "vainilla", "fresa", "turrón", "embutidos", "ibéricos", "fruta", "menta",
+                    "hinojo", "arroz", "paella", "gazpacho", "tortilla", "pulpo", "calamares",
+                    "gambas", "bacalao", "jamón", "chorizo", "salchicha", "ensalada", "potaje",
+                    "crema", "puré", "tomate", "patata", "zanahoria", "berenjena", "pimiento",
+                    "calabacín", "champiñón", "setas", "cordero", "costilla", "pulpo",
+                    "espinacas", "caldo", "rebozo", "mariscos", "salmorejo", "gazpacho",
+                ),
+                common = setOf(
+                    "de", "la", "el", "los", "las", "un", "una", "y", "a", "al", "en", "con",
+                    "sin", "por", "para", "su", "lo", "del", "e", "a", "o",
+                ),
             ),
-            "fr" to setOf(
-                "fromage", "poulet", "bœuf", "salade", "soupe", "pâtes", "frites",
-                "gratin", "rôti", "vinaigrette", "steak", "burger", "tarte", "crêpe",
-                "beurre", "oignon", "ail", "épinard", "poisson", "viande", "gigot",
+            "fr" to LangWords(
+                own = setOf(
+                    "fromage", "poulet", "bœuf", "salade", "soupe", "pâtes", "frites", "gratin",
+                    "rôti", "vinaigrette", "steak", "tarte", "crêpe", "beurre", "oignon", "ail",
+                    "épinard", "poisson", "viande", "gigot", "carte", "formule", "entrée",
+                    "plat", "boisson", "dessert", "agneau", "volaille", "marinade", "purée",
+                    "potage", "quenelle", "bouillon", "salade", "médaille", "côte", "entrecôte",
+                    "à la", "du chef", "crêpes", "parmesan", "mozzarella", "chocolat",
+                ),
+                common = setOf(
+                    "de", "la", "le", "les", "un", "une", "et", "à", "au", "du", "des", "en",
+                    "avec", "sur", "son", "sa", "ses", "ne", "d'", "au",
+                ),
             ),
-            "de" to setOf(
-                "gemüse", "hähnchen", "kartoffeln", "bratwurst", "nudeln", "käse",
-                "wurst", "schnitzel", "knödel", "spätzle", "kraut", "rotkohl", "jägersuppe",
-                "gebraten", "frikadelle", "sauerbraten", "gebackene",
+            "de" to LangWords(
+                own = setOf(
+                    "gemüse", "hähnchen", "kartoffeln", "bratwurst", "nudeln", "käse", "wurst",
+                    "schnitzel", "knödel", "spätzle", "kraut", "rotkohl", "jägersuppe",
+                    "gebraten", "frikadelle", "sauerbraten", "gebackene", "vorspeise",
+                    "hauptgericht", "beilage", "speisekarte", "rind", "schwein", "kalb",
+                    "lachs", "garnele", "suppe", "salat", "kuchen", "gerichte", "portion",
+                    "zutat", "beilage", "kartoffel", "zwiebel", "knoblauch", "petersilie",
+                ),
+                common = setOf(
+                    "der", "die", "das", "im", "in", "an", "zu", "mit", "auf", "um", "es",
+                    "er", "ein", "eine", "ohne", "von", "und", "oder", "für",
+                ),
             ),
-            "it" to setOf(
-                "riso", "pasta", "sugo", "insalata", "pesce", "patate", "formaggio",
-                "carne", "verdura", "antipasti", "risotto", "pesto", "tiramisù", "gelato",
-                "ragù", "ciabatta", "bruschetta", "gnocchi", "affettato", "salumi",
-                "tagliatelle", "lasagne", "funghi", "porcini", "tartufo",
+            "it" to LangWords(
+                own = setOf(
+                    "riso", "pasta", "sugo", "insalata", "pesce", "patate", "formaggio",
+                    "verdura", "antipasti", "risotto", "pesto", "tiramisù", "gelato", "ragù",
+                    "ciabatta", "bruschetta", "gnocchi", "affettato", "salumi", "tagliatelle",
+                    "lasagne", "funghi", "porcini", "tartufo", "zuppa", "manico", "pane",
+                    "vino", "acqua", "cena", "menù", "primi", "secondi", "dolce", "bibita",
+                    "grigliato", "forno", "fritto", "mozzarella", "parmigiano", "prosciutto",
+                    "melanzane", "zucchine", "gamberi", "calamari", "branzino", "vitello",
+                ),
+                common = setOf(
+                    "di", "il", "lo", "la", "le", "del", "dei", "e", "a", "con", "per", "su",
+                    "gli", "una", "nel", "alla", "della", "delle", "alla",
+                ),
             ),
-            "pt" to setOf(
-                "frango", "molho", "legumes", "bife", "bacalhau", "pastel", "pudim",
-                "brigadeiro", "tapioca", "castanha", "camarão", "arroz",
+            "pt" to LangWords(
+                own = setOf(
+                    "frango", "molho", "legumes", "bife", "bacalhau", "pastel", "pudim",
+                    "brigadeiro", "tapioca", "castanha", "camarão", "carne", "peixe", "arroz",
+                    "feijão", "batata", "tomate", "salada", "sopa", "vinho", "água", "jantar",
+                    "almoco", "prato", "sobremesa", "entrada", "bebida", "porção", "costela",
+                    "picanha", "feijoada", "moqueca", "cachaça", "coxinha", "pastel",
+                ),
+                common = setOf(
+                    "de", "da", "do", "e", "o", "a", "em", "no", "na", "um", "uma", "com",
+                    "sem", "para", "por", "as", "os", "ao", "à", "dos", "das",
+                ),
             ),
         )
 
         /** The languages a menu printed in euros is written in. */
-        val EURO_LANGUAGES = listOf("es", "fr", "de", "it", "pt")
+        val EURO_LANGUAGES = listOf("en", "es", "fr", "de", "it", "pt")
 
         /** How many lines of one language make it a language of the page. */
         const val GLOSS_LINES = 3
+
+        /** How much of a page has to be written in a language to read it as one. */
+        const val LANGUAGE_SCORE = 3
 
         /** How far a line may reach over the line above it, in pixels. */
         const val STACK_OVERLAP = 8
@@ -1511,8 +1766,10 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 "des", "en", "avec", "sur", "son", "et", "au", "sa", "ses", "ne"),
             "de" to setOf("der", "die", "das", "im", "in", "an", "zu", "mit", "auf", "um",
                 "es", "er", "ein", "eine", "ohne", "von"),
-            "it" to setOf("di", "il", "lo", "la", "le", "del", "dei", "e", "a", "con",
-                "per", "su", "gli", "una", "con", "nel", "alla"),
+            "it" to setOf("di", "il", "lo", "la", "le", "del", "della", "delle", "dei",
+                "degli", "e", "ed", "a", "ai", "al", "alla", "alle", "agli", "con", "coi",
+                "col", "da", "dal", "dalla", "per", "su", "sul", "sulla", "gli", "una",
+                "uno", "un", "nel", "nella", "ne", "no", "non", "o", "ma", "che", "piu"),
             "pt" to setOf("de", "da", "do", "e", "o", "a", "em", "no", "na", "um",
                 "uma", "com", "sem", "para", "por", "à", "as", "os", "no"),
         )
@@ -1528,7 +1785,8 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             "segundos", "postre", "postres", "bebida", "bebidas",
             "entree", "entrees", "plat", "plats", "boisson", "boissons",
             "antipasto", "antipasti", "primo", "primi", "secondo", "secondi", "dolce", "dolci",
-            "bevanda", "bevande", "vorspeise", "vorspeisen", "hauptgericht", "beilage", "getrank",
+            "bevanda", "bevande", "vorspeise", "vorspeisen", "hauptgericht",
+            "hauptgerichte", "beilage", "beilagen", "getrank", "getranke",
         )
 
         /** Words that make a section title: "Side orders", "Soup of the day". */
