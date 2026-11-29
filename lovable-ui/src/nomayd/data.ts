@@ -10,6 +10,8 @@ export interface DecodedDish {
   page: number;
   // pixel box on the 1080x1650 demo image
   box: { x: number; y: number; w: number; h: number };
+  /** What the decoder says this line is: orderable dish or printed section title. */
+  kind?: "dish" | "heading";
   /** One printed dish with several options (proteins, sizes), each with its own price. */
   variants?: DishVariant[];
   /** Decoder confidence 0–1; below 0.7 the UI asks the user to double-check. */

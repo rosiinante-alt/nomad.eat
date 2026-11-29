@@ -22,6 +22,8 @@
   let activeRecognition = null;
   let pendingMicRetry = null;
   const voiceListeners = [];
+  /** Scans running on the phone, waiting for their "scan-result" event. */
+  const pendingScans = new Map();
 
   window.nomadEvent = (e) => {
     if (!e || typeof e !== "object") return;
@@ -68,6 +70,13 @@
       }
       case "model": {
         if (window.__nomadSetSettings && e.model) window.__nomadSetSettings({ model: e.model });
+        break;
+      }
+      case "scan-result": {
+        const pending = pendingScans.get(e.id);
+        if (!pending) break;
+        pendingScans.delete(e.id);
+        pending.resolve(e.result);
         break;
       }
     }
@@ -207,11 +216,22 @@
       const blob = await (await fetch(dataUrl)).blob();
       base64 = await blobToBase64(blob);
     }
-    // Blocks the JS thread while OCR + AI run; the scan animation is compositor-driven.
-    const res = JSON.parse(call("scan", base64, kind || "camera") || '{"ok":false,"error":"Could not read that menu — try better light and a straighter shot."}');
-    if (!res.ok) {
-      console.warn("[nomad] scan failed:", res.error);
-      throw new Error(res.error || "Could not read that menu — try better light and a straighter shot.");
+    // The scan runs on the phone; this promise settles when the result lands.
+    const ack = JSON.parse(call("scan", base64, kind || "camera") || "{}");
+    if (!ack.id) throw new Error("Could not read that menu — try better light and a straighter shot.");
+    const res = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (pendingScans.delete(ack.id)) reject(new Error("That scan took too long — try again in better light."));
+      }, 120000);
+      pendingScans.set(ack.id, {
+        resolve: (r) => { clearTimeout(timer); resolve(r); },
+        reject: (m) => { clearTimeout(timer); reject(m); },
+      });
+    });
+    if (!res || !res.ok) {
+      const message = (res && res.error) || "Could not read that menu — try better light and a straighter shot.";
+      console.warn("[nomad] scan failed:", message);
+      throw new Error(message);
     }
     pushConnection(res.source);
     if (!window.__nomadRegisterMenu || registered.has(res.menu.id)) return res.menu.id;

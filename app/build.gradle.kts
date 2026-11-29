@@ -83,3 +83,10 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+tasks.withType<Test>().configureEach {
+    testLogging {
+        showStandardStreams = true
+        events("passed", "failed", "skipped")
+    }
+}
