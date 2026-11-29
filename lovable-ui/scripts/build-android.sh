@@ -20,8 +20,16 @@ open("index.html", "w").write(html)
 EOF
 
 # Install into the Android app assets.
+# NOTE: aapt2 silently drops asset dirs whose name starts with "__" (like
+# __l5e), so the images are installed as l5e-assets/ and the native handler
+# remaps /__l5e/* -> l5e-assets/*. The URL the frontend sees is unchanged.
 APP_ASSETS="../../../app/src/main/assets/web"
 rm -rf "$APP_ASSETS"
 mkdir -p "$APP_ASSETS"
 cp -R . "$APP_ASSETS/"
+rm -rf "$APP_ASSETS/__l5e"
+if [ -d "__l5e" ]; then
+  mkdir -p "$APP_ASSETS/l5e-assets"
+  cp -R __l5e/. "$APP_ASSETS/l5e-assets/"
+fi
 echo "installed $(du -sh "$APP_ASSETS" | cut -f1) into $APP_ASSETS"

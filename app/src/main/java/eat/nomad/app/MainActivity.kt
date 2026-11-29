@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
         val shim = runCatching { assets.open("web-shim.js").bufferedReader().use { it.readText() } }.getOrNull().orEmpty()
         // Modern WebView runs this before any page script; older builds inject on page start instead.
         val documentStartSupported = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+        Log.i("NomadWeb", "shim bytes=${shim.length} documentStart=$documentStartSupported")
+        var shimChecked = false
         if (documentStartSupported && shim.isNotEmpty()) {
             WebViewCompat.addDocumentStartJavaScript(webView, shim, setOf("https://$ASSET_DOMAIN"))
         }
@@ -113,6 +115,10 @@ class MainActivity : ComponentActivity() {
             }
 
             override fun onPageFinished(view: WebView, url: String) {
+                if (!shimChecked) {
+                    shimChecked = true
+                    view.evaluateJavascript("console.log('[nomad] shim hook=' + (typeof window.__nomadDecode) + ' bridge=' + (typeof window.Nomad));", null)
+                }
                 bridge.refreshModelStatusAsync()
             }
         }
@@ -158,7 +164,7 @@ class MainActivity : ComponentActivity() {
         webView.addJavascriptInterface(bridge, "Nomad")
 
         setContentView(webView)
-        webView.loadUrl("https://$ASSET_DOMAIN/index.html")
+        webView.loadUrl("https://$ASSET_DOMAIN/")
     }
 
     /** The bridge asks for mic permission before native speech recognition starts. */

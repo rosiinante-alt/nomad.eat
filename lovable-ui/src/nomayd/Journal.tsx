@@ -79,7 +79,7 @@ function Card({ m, meta, onOpen, onDelete }: { m: MenuDef; meta: MenuMeta; onOpe
         <img src={m.image} alt={`${m.name} original menu`} draggable={false} className="h-24 w-20 shrink-0 rounded-2xl object-cover object-top" />
         <div className="min-w-0">
           <p className="truncate font-display text-xl leading-tight">{m.name}</p>
-          <p className="truncate text-xs text-muted-foreground">{m.place} · {m.cuisine}</p>
+          <p className="truncate text-xs text-muted-foreground">{[m.place, m.cuisine].filter(Boolean).join(" · ") || "Scanned menu"}</p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
             <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5"><Languages className="h-3 w-3" />{m.langPair}</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5"><UtensilsCrossed className="h-3 w-3" />{m.dishes.length} dishes</span>
