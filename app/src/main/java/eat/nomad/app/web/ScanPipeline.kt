@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Rect
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.Firebase
+import com.google.firebase.appcheck.appCheck
 import eat.nomad.app.BuildConfig
 import eat.nomad.app.Graph
 import eat.nomad.app.ai.AiSource
@@ -18,6 +21,8 @@ import eat.nomad.app.visual.ColorSampler
 import eat.nomad.app.visual.MenuAnchorer
 import eat.nomad.app.ocr.OcrLine
 import eat.nomad.app.ocr.OcrResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -259,7 +264,17 @@ class ScanPipeline(private val context: Context) {
     private suspend fun decodeMenu(ocr: OcrResult, page: MenuPage): Decoded {
         if (System.currentTimeMillis() > cloudBlockedUntil) {
             val started = System.currentTimeMillis()
-            val answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
+            var answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
+            val firstError = answer.exceptionOrNull()
+            if (answer.isFailure && firstError != null && isCloudBlocked(firstError)) {
+                // The attestation can go stale between two scans — the token
+                // the cloud remembers expires after an hour. A fresh one is
+                // worth one more try before the scan gives the menu to the
+                // phone.
+                android.util.Log.i("NomadScan", "Cloud refused the attestation — asking for a fresh one")
+                refreshAppCheckToken()
+                answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
+            }
             answer.getOrNull()?.let { hit ->
                 if (BuildConfig.DEBUG) {
                     val seconds = (System.currentTimeMillis() - started) / 1000
@@ -271,7 +286,7 @@ class ScanPipeline(private val context: Context) {
                 }
                 return Decoded(hit.value, hit.source, null, null)
             }
-            val error = answer.exceptionOrNull()
+            val error = answer.exceptionOrNull() ?: firstError
             if (error != null && isCloudBlocked(error)) {
                 cloudBlockedUntil = System.currentTimeMillis() + CLOUD_RETRY_MS
                 android.util.Log.w("NomadScan", "Cloud AI blocked (${error.message}) — decoding on device")
@@ -297,6 +312,24 @@ class ScanPipeline(private val context: Context) {
     private fun isCloudBlocked(error: Throwable): Boolean {
         val raw = (error.message ?: "").lowercase()
         return listOf("app check", "appcheck", "401", "403", "permission denied").any { raw.contains(it) }
+    }
+
+    /**
+     * Asks App Check for a new attestation token.
+     *
+     * The token the cloud remembers has a life of about an hour; when it is
+     * gone the cloud says the token is invalid and the scan would fall back
+     * to the phone. A fresh token is one request away, so the scan asks for
+     * one and tries again.
+     */
+    private suspend fun refreshAppCheckToken() {
+        runCatching {
+            withContext(Dispatchers.IO) {
+                Tasks.await(Firebase.appCheck.getToken(true))
+            }
+        }.onFailure {
+            android.util.Log.w("NomadScan", "No fresh attestation token: ${it.message}")
+        }
     }
 
     /** A decoded menu plus where it came from and, offline, which OCR line each dish is. */
