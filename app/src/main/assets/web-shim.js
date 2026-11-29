@@ -13,6 +13,7 @@
  */
 (() => {
   const B = window.Nomad || {};
+  console.log("[nomad] shim running, bridge=" + typeof B.scan);
   const call = (fn, ...args) => { try { return B[fn] ? B[fn](...args) : undefined; } catch (e) { return undefined; } };
 
   /* ---------------- native -> JS event router ---------------- */
@@ -207,8 +208,11 @@
       base64 = await blobToBase64(blob);
     }
     // Blocks the JS thread while OCR + AI run; the scan animation is compositor-driven.
-    const res = JSON.parse(call("scan", base64, kind || "camera") || '{"ok":false}');
-    if (!res.ok) { console.warn("[nomad] scan failed:", res.error); return null; }
+    const res = JSON.parse(call("scan", base64, kind || "camera") || '{"ok":false,"error":"Could not read that menu — try better light and a straighter shot."}');
+    if (!res.ok) {
+      console.warn("[nomad] scan failed:", res.error);
+      throw new Error(res.error || "Could not read that menu — try better light and a straighter shot.");
+    }
     pushConnection(res.source);
     if (!window.__nomadRegisterMenu || registered.has(res.menu.id)) return res.menu.id;
     registered.add(res.menu.id);

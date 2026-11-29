@@ -27,6 +27,10 @@ class NomadAssetHandler(private val context: Context) : WebViewAssetLoader.PathH
         // Scanned menu photos live on the filesystem, not in assets.
         if (clean.startsWith("scans/")) return scanFile(clean.removePrefix("scans/"))
 
+        // aapt2 drops "__"-prefixed asset dirs, so the bundled Lovable images
+        // are installed as l5e-assets/ and served at their original /__l5e/ URLs.
+        if (clean.startsWith("__l5e/")) return asset("l5e-assets/" + clean.removePrefix("__l5e/"))
+
         return asset(clean)
     }
 

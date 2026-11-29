@@ -76,7 +76,21 @@ class NomadBridge(private val activity: MainActivity) {
             json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
         } catch (e: Exception) {
             android.util.Log.e(TAG, "scan failed", e)
-            json.encodeToString(ScanPipeline.ScanError(ok = false, error = "Could not read that menu — try better light and a straighter shot."))
+            json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
+        }
+    }
+
+    /**
+     * AI outages (App Check, quota, no connection) deserve a real explanation;
+     * anything else keeps the plain "try again" phrasing.
+     */
+    private fun scanErrorMessage(e: Throwable): String {
+        val raw = e.message.orEmpty().lowercase()
+        val aiRelated = listOf("app check", "appcheck", "401", "403", "quota", "api key", "not available", "network")
+        return if (aiRelated.any { raw.contains(it) }) {
+            eat.nomad.app.ai.AiErrors.friendly(e)
+        } else {
+            "Could not read that menu — try better light and a straighter shot."
         }
     }
 

@@ -65,4 +65,29 @@ class PhraseTranslator {
             translator.close()
         }
     }
+
+    /**
+     * Translates many strings with one model load — the offline decoder needs a
+     * whole menu at once, and loading the model per line would be wasteful.
+     * Returns one result per input, in order; failures fall back to the input.
+     */
+    suspend fun translateAll(texts: List<String>, fromBcp47: String, toBcp47: String): List<String> {
+        if (texts.isEmpty()) return emptyList()
+        val from = mlKitLanguage(fromBcp47) ?: return texts
+        val to = mlKitLanguage(toBcp47) ?: return texts
+        if (from == to) return texts
+        val options = TranslatorOptions.Builder()
+            .setSourceLanguage(from)
+            .setTargetLanguage(to)
+            .build()
+        val translator = Translation.getClient(options)
+        return try {
+            translator.downloadModelIfNeeded().await()
+            texts.map { text -> runCatching { translator.translate(text).await() }.getOrDefault(text) }
+        } catch (e: Exception) {
+            texts
+        } finally {
+            translator.close()
+        }
+    }
 }

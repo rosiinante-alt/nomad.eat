@@ -7,6 +7,7 @@ import android.graphics.Rect
 import eat.nomad.app.Graph
 import eat.nomad.app.ai.AiSource
 import eat.nomad.app.ai.DecodedMenu
+import eat.nomad.app.ai.LocalMenuDecoder
 import eat.nomad.app.visual.ColorSampler
 import eat.nomad.app.visual.MenuAnchorer
 import eat.nomad.app.ocr.OcrLine
@@ -125,8 +126,8 @@ class ScanPipeline(private val context: Context) {
             throw ScanException("No menu text found — hold the phone steady over the menu.")
         }
 
-        val answer = Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script))
-        val decoded: DecodedMenu = answer.value
+        val answer = decodeMenu(ocr)
+        val decoded: DecodedMenu = answer.menu
         val anchorer = MenuAnchorer()
         val taken = HashSet<Int>()
 
@@ -134,7 +135,8 @@ class ScanPipeline(private val context: Context) {
         val dishList = mutableListOf<Dish>()
         for ((index, dish) in decoded.dishes.withIndex()) {
             if (dish.confidence < MIN_CONFIDENCE) continue
-            val hits = anchorer.match(dish.localName, ocr, taken) ?: continue
+            val hits = answer.lineIndex?.getOrNull(index)?.takeIf { it !in taken }?.let { listOf(it) }
+                ?: anchorer.match(dish.localName, ocr, taken) ?: continue
             hits.forEach { taken += it }
             val union = unionRect(hits.map { ocr.lines[it].box })
             dishList += Dish(
@@ -218,6 +220,43 @@ class ScanPipeline(private val context: Context) {
         readManifest(File(context.filesDir, "scans"))
             .filter { File(context.filesDir, "scans/${it.id}.jpg").exists() }
             .map { it.def }
+
+    /**
+     * The AI decode is the primary path. When it cannot answer — App Check not
+     * registered, no connection, model still downloading — the scan still works:
+     * the offline decoder reads the same OCR lines into the same menu shape.
+     *
+     * A blocked cloud is not retried on every scan: the traveller waits seconds
+     * for nothing. The cloud is tried again after a short pause.
+     */
+    private suspend fun decodeMenu(ocr: OcrResult): Decoded {
+        if (System.currentTimeMillis() > cloudBlockedUntil) {
+            val answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
+            answer.getOrNull()?.let { return Decoded(it.value, it.source, null) }
+            val error = answer.exceptionOrNull()
+            if (error != null && isCloudBlocked(error)) {
+                cloudBlockedUntil = System.currentTimeMillis() + CLOUD_RETRY_MS
+                android.util.Log.w("NomadScan", "Cloud AI blocked (${error.message}) — decoding on device")
+            } else {
+                android.util.Log.w("NomadScan", "AI decode unavailable — decoding on device")
+            }
+        }
+        val local = LocalMenuDecoder(Graph.phraseTranslator).decode(ocr)
+        return Decoded(local.menu, AiSource.ON_DEVICE, local.lineIndex)
+    }
+
+    /** App Check / auth failures will not fix themselves between two scans. */
+    private fun isCloudBlocked(error: Throwable): Boolean {
+        val raw = (error.message ?: "").lowercase()
+        return listOf("app check", "appcheck", "401", "403", "permission denied").any { raw.contains(it) }
+    }
+
+    /** A decoded menu plus where it came from and, offline, which OCR line each dish is. */
+    private data class Decoded(
+        val menu: DecodedMenu,
+        val source: AiSource,
+        val lineIndex: List<Int>?,
+    )
 
     private fun readManifest(dir: File): List<ManifestEntry> = runCatching {
         val f = File(dir, MANIFEST)
@@ -304,8 +343,9 @@ class ScanPipeline(private val context: Context) {
     private fun normalizeLang(tag: String): String {
         val t = tag.trim().lowercase().replace('_', '-')
         return when {
+            t.isEmpty() -> "en"
             t.startsWith("zh") -> "zh"
-            t.length >= 2 && t[2] == '-' || t.length == 2 -> t.take(2)
+            t.length > 2 && t[2] == '-' -> t.take(2)
             else -> t.take(2).ifBlank { "en" }
         }
     }
@@ -343,6 +383,13 @@ class ScanPipeline(private val context: Context) {
         private const val MAX_DIMENSION = 1600
         private const val MIN_CONFIDENCE = 0.5
         private const val MAX_SAVED = 24
+
+        /** How long a blocked cloud stays skipped before it is tried again. */
+        private const val CLOUD_RETRY_MS = 5 * 60_000L
+
+        /** Set when the cloud refused us (App Check, quota, auth). */
+        @Volatile
+        private var cloudBlockedUntil = 0L
 
         private val SCRIPT_NAME = mapOf(
             "ja" to "Japanese", "ko" to "Korean", "zh" to "Chinese", "en" to "the menu's language",

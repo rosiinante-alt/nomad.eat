@@ -166,6 +166,7 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
   const [ask, setAsk] = useState(true);
   const [state, setState] = useState<"idle" | "live" | "denied" | "decoding">("idle");
   const [photo, setPhoto] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
   const stream = useRef<MediaStream | null>(null);
   useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
   const start = async () => {
@@ -179,7 +180,7 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
   };
   /** Real decode on device (native hook); browsers keep the demo fallback. */
   const decode = () => {
-    feel.done(); setState("decoding");
+    feel.done(); setState("decoding"); setProblem("");
     const hook = (window as unknown as { __nomadDecode?: (src: { kind: "camera" | "gallery"; dataUrl: string | null }) => Promise<string | null> }).__nomadDecode;
     if (!hook || !onScanned) { window.setTimeout(onDemo, 1800); return; }
     let dataUrl: string | null = null;
@@ -193,7 +194,11 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
     }
     hook({ kind: photo ? "gallery" : "camera", dataUrl })
       .then((id) => { if (id) { onScanned(id); return; } setState("idle"); haptic([30, 40, 30]); })
-      .catch(() => { setState("idle"); haptic([30, 40, 30]); });
+      .catch((e) => {
+        setState("idle");
+        setProblem(e?.message || "Could not read that menu — try a straighter, closer shot.");
+        haptic([30, 40, 30]);
+      });
   };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -221,6 +226,13 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
             </motion.div>
           )}
         </AnimatePresence>
+        <AnimatePresence>
+          {problem && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-x-4 bottom-4 rounded-2xl bg-card p-4">
+              <p className="text-sm font-semibold">{problem}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center px-8 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-5">
         <label className="grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-card shadow-sm" aria-label="Pick from gallery">
@@ -245,6 +257,18 @@ const REPLIES: Record<Lang, { heard: string; romanized: string; english: string;
   ur: { heard: "کچھ پینے کے لیے؟", romanized: "Kuch peene ke liye?", english: "Something to drink?", suggestions: [{ local: "پانی ٹھیک ہے۔", romanized: "Paani theek hai.", english: "Water is fine." }, { local: "نہیں، شکریہ۔", romanized: "Nahin, shukriya.", english: "No, thank you." }, { local: "ایک چائے۔", romanized: "Aik chai.", english: "One tea." }] },
 };
 
+/** A scanned menu can be in any language; the reply loop still has to work. */
+const REPLY_FALLBACK = {
+  heard: "Anything else?",
+  romanized: "Anything else?",
+  english: "Anything else?",
+  suggestions: [
+    { local: "Water, please.", romanized: "Water, please.", english: "Water, please." },
+    { local: "No, thank you.", romanized: "No, thank you.", english: "No, thank you." },
+    { local: "The bill, please.", romanized: "The bill, please.", english: "The bill, please." },
+  ],
+};
+
 /** Waiter reply loop: mic orb → transcript → suggested answers; typed fallback when STT fails. */
 export function ListenScreen({ lang, onBack, onShow }: { lang: Lang; onBack: () => void; onShow: (t: string, s: string) => void }) {
   const s = useSettings();
@@ -253,7 +277,7 @@ export function ListenScreen({ lang, onBack, onShow }: { lang: Lang; onBack: () 
   const [partial, setPartial] = useState("");
   const [typed, setTyped] = useState("");
   const rec = useRef<SR | null>(null);
-  const r = REPLIES[lang];
+  const r = (REPLIES as Record<string, typeof REPLY_FALLBACK>)[lang] ?? REPLY_FALLBACK;
   useEffect(() => () => rec.current?.stop(), []);
 
   const listen = () => {
@@ -263,7 +287,7 @@ export function ListenScreen({ lang, onBack, onShow }: { lang: Lang; onBack: () 
     if (!Ctor) { window.setTimeout(() => setPhase("failed"), 2200); return; }
     const sr = new Ctor();
     rec.current = sr;
-    sr.lang = VOICE[lang]; sr.interimResults = true; sr.continuous = false;
+    sr.lang = (VOICE as Record<string, string>)[lang] ?? lang; sr.interimResults = true; sr.continuous = false;
     let got = false;
     const t = window.setTimeout(() => sr.stop(), s.micTimeout * 1000);
     sr.onresult = (e) => {
