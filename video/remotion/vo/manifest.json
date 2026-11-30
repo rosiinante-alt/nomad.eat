@@ -1,0 +1,153 @@
+{
+  "voice": "Samantha",
+  "rate": 150,
+  "sentences": [
+    {
+      "id": "A1",
+      "at": 0,
+      "dur": 4.687,
+      "text": "Tokyo. A tiny diner. A menu I can not read a single line of.",
+      "file": "vo/sentences/A1.wav"
+    },
+    {
+      "id": "A2",
+      "at": 5,
+      "dur": 4.292,
+      "text": "Tourists point and hope. I built the app that ends that: nomad.eat.",
+      "file": "vo/sentences/A2.wav"
+    },
+    {
+      "id": "A3",
+      "at": 9.7,
+      "dur": 8.669,
+      "text": "It reads any menu, in any language, then it orders for you, out loud, in the local language. Even with the phone in airplane mode.",
+      "file": "vo/sentences/A3.wav"
+    },
+    {
+      "id": "B1",
+      "at": 18.7,
+      "dur": 2.897,
+      "text": "Airplane mode. Nothing in, nothing out.",
+      "file": "vo/sentences/B1.wav"
+    },
+    {
+      "id": "B2",
+      "at": 22.4,
+      "dur": 14.089,
+      "text": "I photograph the menu. ML Kit OCR runs on the phone, then Gemini Nano, also on the phone, turns those raw lines into structured data: names, prices, sizes, allergens, spice.",
+      "file": "vo/sentences/B2.wav"
+    },
+    {
+      "id": "B3",
+      "at": 38,
+      "dur": 6.891,
+      "text": "Every dish lands on the photo, exactly where it is printed, in the menu's own colors. The app sampled them.",
+      "file": "vo/sentences/B3.wav"
+    },
+    {
+      "id": "B4",
+      "at": 47.5,
+      "dur": 6.299,
+      "text": "And the badge proves it: this decode ran on this phone. No cloud. No account. No internet.",
+      "file": "vo/sentences/B4.wav"
+    },
+    {
+      "id": "B5",
+      "at": 56,
+      "dur": 4.819,
+      "text": "Spice levels, allergens, sizes, pulled straight out of the photo.",
+      "file": "vo/sentences/B5.wav"
+    },
+    {
+      "id": "C1",
+      "at": 66,
+      "dur": 3.071,
+      "text": "I tick three dishes. The total builds itself.",
+      "file": "vo/sentences/C1.wav"
+    },
+    {
+      "id": "C2",
+      "at": 71,
+      "dur": 5.962,
+      "text": "I press Speak my order, and the phone says it out loud. In Japanese. Restaurant polite.",
+      "file": "vo/sentences/C2.wav"
+    },
+    {
+      "id": "C3",
+      "at": 85,
+      "dur": 5.544,
+      "text": "Every word it says is on screen, so the waiter can read it, and a deaf traveler can too.",
+      "file": "vo/sentences/C3.wav"
+    },
+    {
+      "id": "C4",
+      "at": 94,
+      "dur": 7.276,
+      "text": "Then Listen. He answers. Speech to text on device, and the app tells me what he said, and what to say back.",
+      "file": "vo/sentences/C4.wav"
+    },
+    {
+      "id": "C5",
+      "at": 101.6,
+      "dur": 3.154,
+      "text": "That entire conversation just happened offline.",
+      "file": "vo/sentences/C5.wav"
+    },
+    {
+      "id": "D1",
+      "at": 107,
+      "dur": 4.687,
+      "text": "The hackathon asks for hybrid inference. The whole policy is one line.",
+      "file": "vo/sentences/D1.wav"
+    },
+    {
+      "id": "D2",
+      "at": 112,
+      "dur": 10.155,
+      "text": "Turn Wi-Fi on: the exact same scan answers from Firebase's cloud model. Nano when it can, cloud when it must. The badge always tells you which.",
+      "file": "vo/sentences/D2.wav"
+    },
+    {
+      "id": "D3",
+      "at": 122.5,
+      "dur": 10.286,
+      "text": "One gateway for every AI call: stable Nano profile, structured output, App Check, and a fallback that widens the window instead of losing your menu.",
+      "file": "vo/sentences/D3.wav"
+    },
+    {
+      "id": "E1",
+      "at": 133.5,
+      "dur": 7.496,
+      "text": "It already reads nine real menus: Tokyo, Sevilla, Chengdu, Lahore, Cairo, Sana'a.",
+      "file": "vo/sentences/E1.wav"
+    },
+    {
+      "id": "E2",
+      "at": 142.5,
+      "dur": 9.741,
+      "text": "One point four billion people travel every year. Menus stay stubbornly local. This works on a two hundred dollar phone, on a plane, in a subway.",
+      "file": "vo/sentences/E2.wav"
+    },
+    {
+      "id": "E3",
+      "at": 152.5,
+      "dur": 5.59,
+      "text": "And for travelers who are deaf, or can not speak, the text on screen is the whole point.",
+      "file": "vo/sentences/E3.wav"
+    },
+    {
+      "id": "F1",
+      "at": 161,
+      "dur": 5.599,
+      "text": "Open source, Apache two. nomad.eat. Read it, fork it, order anything.",
+      "file": "vo/sentences/F1.wav"
+    },
+    {
+      "id": "F2",
+      "at": 168,
+      "dur": 2.021,
+      "text": "Built with Firebase AI Logic.",
+      "file": "vo/sentences/F2.wav"
+    }
+  ]
+}
