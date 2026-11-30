@@ -1,7 +1,9 @@
 # Lovable One-Shot Prompt — nomad.eat Carnet Onboarding (supersedes LOVABLE_PROMPT.md §4 + §6.1)
 
 > **How to use:** paste everything below the divider into Lovable as one message,
-> attach `assets/brand/nomad-eat-monogram-final.png` (the final monogram artwork)
+> attach `assets/brand/nomad-eat-icon.svg` (the master icon vector — the
+> n/fork monogram on pine) or `assets/brand/nomad-eat-monogram-final.png` (the
+> textured artwork the vector was drawn from)
 > + `docs/brand/wordmark-serif.svg`
 > as visual references. This replaces the onboarding and design-system sections of
 > the old v1 prompt; the app screens (scan → order → journal) stay as built.

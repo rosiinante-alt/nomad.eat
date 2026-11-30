@@ -1,14 +1,18 @@
 package eat.nomad.app.speech
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.Serializable
 import java.util.Locale
 import kotlin.coroutines.resume
 
@@ -23,11 +27,12 @@ class OrderSpeaker(context: Context) {
 
     private var tts: TextToSpeech? = null
     private val ready = MutableStateFlow(false)
+    private val appContext = context.applicationContext
 
     val isReady: StateFlow<Boolean> = ready
 
     init {
-        tts = TextToSpeech(context) { status ->
+        tts = TextToSpeech(appContext) { status ->
             ready.value = status == TextToSpeech.SUCCESS
         }
     }
@@ -47,7 +52,7 @@ class OrderSpeaker(context: Context) {
      * the language, or the engine never finished) so the caller can fall back
      * to showing the line on screen.
      */
-    suspend fun speak(text: String, bcp47: String, rate: Float = 1.0f): Boolean {
+    suspend fun speak(text: String, bcp47: String, rate: Float = 1.0f, voiceName: String = ""): Boolean {
         val engine = tts ?: return false
 
         // The engine boots asynchronously; speaking before it is ready silently
@@ -66,6 +71,12 @@ class OrderSpeaker(context: Context) {
             )
         ) return false
         engine.setSpeechRate(rate)
+        // The voice picker names a specific engine voice; setLanguage above can
+        // reset it, so apply it after and ignore voices this engine rejects.
+        if (voiceName.isNotBlank()) {
+            val chosen = engine.voices?.firstOrNull { it.name == voiceName }
+            if (chosen != null) runCatching { engine.voice = chosen }
+        }
 
         val spoken = withTimeoutOrNull(UTTERANCE_TIMEOUT_MS) {
             suspendCancellableCoroutine { cont ->
@@ -106,6 +117,57 @@ class OrderSpeaker(context: Context) {
     fun voices(): List<VoiceInfo> =
         tts?.voices?.map { VoiceInfo(it.name, it.locale.toLanguageTag(), it.isNetworkConnectionRequired) } ?: emptyList()
 
+    /**
+     * Returns the package name of the engine that responded to
+     * ACTION_CHECK_TTS_DATA (e.g. "com.google.android.tts",
+     * "com.samsung.SMT", "com.xiaomi.mibrain.speech"). Null if no engine
+     * replied or PackageManager is unavailable.
+     */
+    fun defaultEnginePackage(): String? = runCatching {
+        val intent = Intent(TextToSpeech.Engine.ACTION_CHECK_TTS_DATA)
+        appContext.packageManager
+            .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .firstOrNull()?.activityInfo?.packageName
+    }.getOrNull()
+
+    /**
+     * Returns a plain-data snapshot for crash reports and the debug info panel.
+     * Nothing here throws — callers may log it freely.
+     */
+    @Serializable
+    data class EngineDiagnostics(
+        val enginePackage: String?,
+        val engineReady: Boolean,
+        val voiceCount: Int,
+        val offlineVoiceCount: Int,
+        val engineBrand: String,
+    )
+
+    fun engineDiagnostics(): EngineDiagnostics {
+        val pkg = defaultEnginePackage()
+        val brand = when {
+            pkg == null                             -> "unknown"
+            pkg.contains("google", ignoreCase = true)   -> "google"
+            pkg.contains("samsung", ignoreCase = true)  -> "samsung"
+            pkg.contains("xiaomi", ignoreCase = true) ||
+            pkg.contains("mibrain", ignoreCase = true)  -> "xiaomi"
+            pkg.contains("oneplus", ignoreCase = true) ||
+            pkg.contains("oppo", ignoreCase = true)     -> "oneplus"
+            pkg.contains("amazon", ignoreCase = true)   -> "amazon"
+            else                                        -> "other"
+        }
+        val allVoices  = tts?.voices ?: emptySet()
+        val offline    = allVoices.count { !it.isNetworkConnectionRequired }
+        Log.d(TAG, "TTS engine=$pkg brand=$brand ready=${ready.value} voices=${allVoices.size} offline=$offline")
+        return EngineDiagnostics(
+            enginePackage    = pkg,
+            engineReady      = ready.value,
+            voiceCount       = allVoices.size,
+            offlineVoiceCount = offline,
+            engineBrand      = brand,
+        )
+    }
+
     fun shutdown() {
         tts?.shutdown()
         tts = null
@@ -113,6 +175,7 @@ class OrderSpeaker(context: Context) {
     }
 
     private companion object {
+        const val TAG = "OrderSpeaker"
         const val ENGINE_TIMEOUT_MS = 5_000L
         const val UTTERANCE_TIMEOUT_MS = 30_000L
     }

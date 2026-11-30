@@ -1,19 +1,28 @@
 package eat.nomad.app.web
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
 import eat.nomad.app.Graph
 import eat.nomad.app.MainActivity
 import eat.nomad.app.ai.OnDeviceModel
+import eat.nomad.app.ai.OnDeviceModelState
 import eat.nomad.app.speech.Heard
+import eat.nomad.app.speech.OrderSpeaker
+import eat.nomad.app.util.PermissionChecks
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -36,9 +45,16 @@ class NomadBridge(private val activity: MainActivity) {
 
     private var listenJob: Job? = null
 
+    /** The TTS engine, built on the UI thread in [attach]. */
+    @Volatile
+    private var speaker: OrderSpeaker? = null
+
     /** Called by the activity once the WebView exists. */
     fun attach(webView: WebView) {
         webViewRef = java.lang.ref.WeakReference(webView)
+        // TextToSpeech builds a handler, so it has to be created on the UI
+        // thread. Building it on the bridge thread leaves the engine mute.
+        activity.runOnUiThread { speaker = runCatching { Graph.orderSpeaker(activity) }.getOrNull() }
     }
 
     /** Pushes one event to the page; the shim routes it to speech/STT listeners. */
@@ -52,15 +68,31 @@ class NomadBridge(private val activity: MainActivity) {
     fun refreshModelStatusAsync() {
         Graph.appScope.launch {
             val model = runCatching { OnDeviceModel.status() }.getOrNull()
-            val name = when (model) {
-                is eat.nomad.app.ai.OnDeviceModelState.Available -> "Available"
-                is eat.nomad.app.ai.OnDeviceModelState.Downloading -> "Downloading"
-                is eat.nomad.app.ai.OnDeviceModelState.Downloadable -> "Downloadable"
-                else -> "Unavailable"
-            }
-            modelStatusJson = json.encodeToString(ModelStatus(name))
-            push("model", "\"model\":\"$name\"")
+            modelStatusJson = json.encodeToString(ModelStatus(modelName(model)))
+            push("model", "\"model\":\"${modelName(model)}\"")
         }
+    }
+
+    private fun modelName(state: OnDeviceModelState?): String = when (state) {
+        is OnDeviceModelState.Available -> "Available"
+        is OnDeviceModelState.Downloading -> "Downloading"
+        is OnDeviceModelState.Downloadable -> "Downloadable"
+        else -> "Unavailable"
+    }
+
+    /**
+     * Starts the on-device model download. AICore owns the transfer, so the
+     * page gets "Downloading" now and the real state when the flow ends: the
+     * phone cannot report a percentage, and pretending to would be a lie.
+     */
+    @JavascriptInterface
+    fun downloadModel(): String {
+        push("model", "\"model\":\"Downloading\"")
+        Graph.appScope.launch {
+            runCatching { OnDeviceModel.download().collect { } }
+            refreshModelStatusAsync()
+        }
+        return """{"pending":true}"""
     }
 
     // ---------------- scan ----------------
@@ -115,24 +147,103 @@ class NomadBridge(private val activity: MainActivity) {
     // ---------------- speech: text to voice ----------------
 
     @JavascriptInterface
-    fun speak(text: String, lang: String, rate: Double, pitch: Double): String {
-        val speaker = Graph.orderSpeaker(activity)
+    fun speak(text: String, lang: String, rate: Double, pitch: Double, voice: String): String {
         val id = "tts-${System.nanoTime()}"
-        Graph.appScope.launch {
-            val ok = runCatching { speaker.speak(text, lang.ifBlank { "en" }, rate = rate.toFloat()) }.getOrDefault(false)
-            if (ok) push("tts-end", "\"id\":\"$id\"") else push("tts-error", "\"id\":\"$id\"")
+        val spoken = lang.ifBlank { "en" }
+        activity.runOnUiThread {
+            Graph.appScope.launch {
+                val engine = resolveSpeaker()
+                val ok = engine != null &&
+                    runCatching { engine.speak(text, spoken, rate = rate.toFloat(), voiceName = voice) }
+                        .getOrDefault(false)
+                if (ok) {
+                    push("tts-end", "\"id\":\"$id\"")
+                } else {
+                    // Tell the page *why* nothing was heard, so Settings can say
+                    // "no Spanish voice on this phone" instead of staying silent.
+                    val reason = when {
+                        engine == null -> "engine"
+                        !engine.isLanguageReady(spoken) -> "no-voice"
+                        else -> "failed"
+                    }
+                    push("tts-error", "\"id\":\"$id\",\"reason\":\"$reason\"")
+                }
+            }
         }
         return id
     }
 
     @JavascriptInterface
     fun stopSpeak() {
-        runCatching { Graph.orderSpeaker(activity).stop() }
+        activity.runOnUiThread {
+            runCatching { speaker?.stop() }
+        }
+    }
+
+    /**
+     * TextToSpeech has to be built on the UI thread, so a page call that beats
+     * [attach] waits for the engine instead of creating a second, mute one.
+     */
+    private suspend fun resolveSpeaker(): OrderSpeaker? {
+        speaker?.let { return it }
+        return withTimeoutOrNull(4_000) {
+            while (speaker == null) kotlinx.coroutines.delay(100)
+            speaker
+        }
+    }
+
+    /**
+     * Whether the phone can speak a language right now: the engine is up and a
+     * voice for it is installed. Settings reads this to offer the voice pack
+     * install instead of quietly showing no sound.
+     */
+    @JavascriptInterface
+    fun speechStatus(lang: String): String = try {
+        val target = lang.ifBlank { "en" }
+        val engine = speaker ?: throw IllegalStateException("speech engine not ready")
+        val voice = engine.voices().firstOrNull { it.lang.startsWith(target.take(2), ignoreCase = true) }
+        json.encodeToString(SpeechStatus(engine = true, lang = target, ready = engine.isLanguageReady(target), voice = voice?.name))
+    } catch (e: Exception) {
+        json.encodeToString(SpeechStatus(engine = false, lang = lang, ready = false))
+    }
+
+    /** Opens the phone's own TTS settings, where voice packs are installed. */
+    @JavascriptInterface
+    fun openTtsSettings() {
+        activity.runOnUiThread {
+            val intents = listOf(
+                Intent("com.android.settings.TTS_SETTINGS"),
+                Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://support.google.com/accessibility/android/answer/6006983")),
+            )
+            for (intent in intents) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { activity.startActivity(intent) }.isSuccess) return@runOnUiThread
+            }
+            android.util.Log.w(TAG, "No TTS settings intent responded on this device")
+        }
+    }
+
+    // ---------------- language packs ----------------
+
+    /**
+     * Fetches the translation model for one language (ML Kit, ~30 MB) so a trip
+     * pack is on disk before the flight. Progress is not reported by the model
+     * manager, so the page shows a pending state and waits for the event.
+     */
+    @JavascriptInterface
+    fun downloadPack(lang: String): String {
+        val target = lang.ifBlank { "en" }
+        Graph.appScope.launch {
+            val ok = runCatching { Graph.phraseTranslator.translate("menu", "en", target) }.getOrNull() != null
+            push("pack", "\"lang\":\"$target\",\"status\":\"${if (ok) "ready" else "failed"}\"")
+        }
+        return """{"lang":"$target","pending":true}"""
     }
 
     @JavascriptInterface
     fun voices(): String = try {
-        json.encodeToString(Graph.orderSpeaker(activity).voices().map {
+        json.encodeToString((speaker?.voices() ?: emptyList()).map {
             VoiceJson(name = it.name, lang = it.lang, localService = !it.needsNetwork)
         })
     } catch (e: Exception) {
@@ -183,6 +294,34 @@ class NomadBridge(private val activity: MainActivity) {
         listenJob = null
     }
 
+    // ---------------- diagnostics ----------------
+
+    /**
+     * Returns TTS engine diagnostics: package name, brand, voice counts.
+     * Safe to call on any thread and never throws. Use for crash reports
+     * or the debug info panel to understand device-specific TTS setup.
+     */
+    @JavascriptInterface
+    fun ttsDiagnostics(): String = try {
+        val diag = speaker?.engineDiagnostics()
+        json.encodeToString(diag ?: OrderSpeaker.EngineDiagnostics(null, false, 0, 0, "unknown"))
+    } catch (e: Exception) {
+        json.encodeToString(OrderSpeaker.EngineDiagnostics(null, false, 0, 0, "unknown"))
+    }
+
+    /**
+     * Returns permission and hardware capability status: which permissions are
+     * granted, which hardware is present. Safe to call on any thread and never
+     * throws. Use for the debug panel or to decide which features to show.
+     */
+    @JavascriptInterface
+    fun capabilityStatus(): String = try {
+        val status = PermissionChecks.capabilityStatus(activity)
+        json.encodeToString(status)
+    } catch (e: Exception) {
+        json.encodeToString(PermissionChecks.CapabilityStatus(false, false, false, false, false))
+    }
+
     // ---------------- misc ----------------
 
     @JavascriptInterface
@@ -202,6 +341,9 @@ class NomadBridge(private val activity: MainActivity) {
 
     @Serializable
     private data class ModelStatus(val model: String)
+
+    @Serializable
+    private data class SpeechStatus(val engine: Boolean, val lang: String, val ready: Boolean, val voice: String? = null)
 
     @Serializable
     private data class VoiceJson(val name: String, val lang: String, val localService: Boolean)

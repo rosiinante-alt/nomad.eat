@@ -1,8 +1,8 @@
 import { Wordmark } from "./Wordmark";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
 import { ArrowRight, BookOpen, Camera, Check, Cloud, Download, List, Maximize2, ShieldCheck, Square, Volume2, WifiOff, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { getSettings, setSettings, useSettings } from "./settings";
+import { PACK_MB, getSettings, setSettings, useSettings } from "./settings";
 import { feel } from "./sound";
 
 type Seg = { local: string; english: string; kind: "greet" | "dish" | "allergy" | "close" };
@@ -78,6 +78,46 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     setDir(n > page ? 1 : -1);
     setPage(n);
     feel.page();
+  };
+
+  // Page turns are tracked here instead of with framer's drag: the paper keeps
+  // its inner scrolling, and the gesture is read on the folio itself so a page
+  // that is still animating out can never swallow the next swipe.
+  const slide = useMotionValue(0);
+  const swipe = useRef<{ id: number; x: number; y: number; locked: boolean } | null>(null);
+  const swallowed = useRef(false);
+  const swipeStart = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("[data-no-swipe]")) { swipe.current = null; return; }
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: false };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const swipeMove = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (!s.locked) {
+      if (dist < 3) return;
+      // Check gesture angle: if too vertical (> 65°), leave to page scrolling
+      const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * (180 / Math.PI);
+      if (angle > 65) { swipe.current = null; return; }
+      s.locked = true;
+    }
+    slide.set(Math.max(-120, Math.min(120, dx * 0.5)));
+  };
+  const swipeEnd = (e: React.PointerEvent) => {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x;
+     animate(slide, 0, { type: "spring", stiffness: 300, damping: 30, mass: 0.8 });
+    if (!s.locked) return;
+    // A swipe that ends on a chip or switch must not also press it.
+    swallowed.current = true;
+    window.setTimeout(() => { swallowed.current = false; }, 350);
+    if (dx < -52) go(page + 1);
+    else if (dx > 52) go(page - 1);
   };
 
   const playDemo = () => {
@@ -165,7 +205,7 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
             className={`rounded-full px-3 py-1.5 transition ${lang === i ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>{d.flag} {d.name}</button>
         ))}
       </div>
-      <motion.div onPointerDown={(e) => e.stopPropagation()} onPanEnd={(_, i) => { if (i.offset.x < -50) switchLang(lang + 1); else if (i.offset.x > 50) switchLang(lang - 1); }}
+      <motion.div data-no-swipe onPointerDown={(e) => e.stopPropagation()} onPanEnd={(_, i) => { if (i.offset.x < -50) switchLang(lang + 1); else if (i.offset.x > 50) switchLang(lang - 1); }}
         aria-label="Spoken demo — swipe to change language" className="mt-3 touch-pan-y rounded-[1.4rem] bg-primary p-4 text-primary-foreground shadow-soft">
         <div className="flex h-7 items-center justify-center gap-1" aria-hidden="true">
           {[10, 20, 14, 26, 17, 23, 12, 19, 9].map((h, i) => (
@@ -222,14 +262,14 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
       <div className="mt-2 rounded-2xl border border-border bg-card p-4 text-left">
         <div className="flex items-center gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary"><Download className="h-5 w-5" /></span>
-          <div className="min-w-0"><p className="font-display text-xl">Spain travel pack</p><p className="text-xs text-muted-foreground">Menu text + Spanish voice</p></div>
+          <div className="min-w-0"><p className="font-display text-xl">Spain travel pack</p><p className="text-xs text-muted-foreground">Menu text + Spanish voice · {PACK_MB} MB</p></div>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5 text-[11px] font-semibold">
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1"><Cloud className="h-3 w-3" />Cloud when online</span>
           <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1"><WifiOff className="h-3 w-3" />On-device offline</span>
         </div>
       </div>
-      <p className="mx-auto mt-3 max-w-[18rem] text-sm text-muted-foreground">Download a whole country pack, or choose only text or voice. Online translation stays preferred when available.</p>
+      <p className="mx-auto mt-3 max-w-[18rem] text-sm text-muted-foreground">Download a whole country pack, or choose only text or voice — about {PACK_MB} MB per language. Online translation stays preferred when available.</p>
       <div className="mt-4 flex items-center justify-center gap-3 rounded-2xl border border-dashed border-accent bg-card px-4 py-3 text-xs font-semibold">
         <BookOpen className="h-4 w-4" /><span>Journal</span><motion.span animate={{ x: [0, 5, 0] }} transition={{ duration: 1.6, repeat: Infinity }}><ArrowRight className="h-4 w-4 text-accent-foreground" /></motion.span><Camera className="h-4 w-4" /><span>Scan</span>
       </div>
@@ -252,21 +292,27 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
       <div className="flex h-9 items-center justify-end pr-11">
         <button onClick={() => { stopSpeech(); feel.tap(); onFinish(); }} className="rounded-full border border-accent/80 px-4 py-1.5 text-xs font-semibold tracking-wide text-accent">Skip to Menus</button>
       </div>
-      <div className="relative mt-4 min-h-0 flex-1 [perspective:1600px]">
+      <div
+        onPointerDown={swipeStart}
+        onPointerMove={swipeMove}
+        onPointerUp={swipeEnd}
+        onPointerCancel={() => { swipe.current = null; animate(slide, 0, { type: "spring", stiffness: 300, damping: 30, mass: 0.8 }); }}
+        onClickCapture={(e) => { if (!swallowed.current) return; swallowed.current = false; e.preventDefault(); e.stopPropagation(); }}
+        className="relative mt-4 min-h-0 flex-1 [touch-action:pan-y] [perspective:1600px]"
+        data-folio
+      >
         <AnimatePresence initial={false} custom={dir} mode="popLayout">
           <motion.div
             key={page}
             custom={dir}
             variants={{
               enter: (d: number) => ({ rotateY: d > 0 ? 25 : -95, opacity: d > 0 ? 0.4 : 0 }),
-              center: { rotateY: 0, opacity: 1 },
-              exit: (d: number) => ({ rotateY: d > 0 ? -100 : 25, opacity: 0, zIndex: d > 0 ? 2 : 0 }),
+              center: { rotateY: 0, opacity: 1, pointerEvents: "auto" },
+              exit: (d: number) => ({ rotateY: d > 0 ? -100 : 25, opacity: 0, zIndex: d > 0 ? 2 : 0, pointerEvents: "none" }),
             }}
             initial="enter" animate="center" exit="exit"
             transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-            style={{ transformOrigin: "left center" }}
-            drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25}
-            onDragEnd={(_, i) => { if (i.offset.x < -60) go(page + 1); else if (i.offset.x > 60) go(page - 1); }}
+            style={{ transformOrigin: "left center", x: slide }}
             className="folio-paper absolute inset-0 flex flex-col overflow-hidden rounded-r-2xl rounded-l-md p-7 text-center shadow-2xl"
           >
             {body[page]}
