@@ -379,6 +379,18 @@ class NomadBridge(private val activity: MainActivity) {
     // ---------------- misc ----------------
 
     @JavascriptInterface
+    fun deleteAllMenus() {
+        Graph.appScope.launch {
+            try {
+                Graph.menuDao.deleteAll()
+                android.util.Log.i(TAG, "Deleted all menus from Room DB")
+            } catch (e: Exception) {
+                android.util.Log.e(TAG, "Failed to delete all menus", e)
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun modelStatus(): String = modelStatusJson
 
     @JavascriptInterface

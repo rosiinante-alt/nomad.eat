@@ -363,7 +363,13 @@ export function SettingsScreen({ onBack, onReplay, onClearHistory }: { onBack: (
               <div className="mt-6 flex justify-end gap-2">
                 <button onClick={() => setConfirm(null)} className="rounded-full px-4 py-2 font-semibold">Cancel</button>
                 <button onClick={() => {
-                  if (confirm === "all") { feel.remove(); Object.keys(localStorage).filter((k) => k.startsWith("nomayd")).forEach((k) => localStorage.removeItem(k)); location.reload(); }
+                  if (confirm === "all") { 
+                    feel.remove(); 
+                    const bridge = nativeBridge();
+                    if (bridge?.deleteAllMenus) bridge.deleteAllMenus();
+                    Object.keys(localStorage).filter((k) => k.startsWith("nomayd")).forEach((k) => localStorage.removeItem(k)); 
+                    location.reload(); 
+                  }
                   else if (confirm === "reset") { resetSettings(); feel.done(); }
                   else { feel.remove(); onClearHistory(); }
                   setConfirm(null);

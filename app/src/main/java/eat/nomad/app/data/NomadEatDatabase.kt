@@ -38,6 +38,9 @@ interface MenuDao {
 
     @Query("DELETE FROM menus WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM menus")
+    suspend fun deleteAll()
 }
 
 @Database(entities = [MenuRecord::class], version = 1, exportSchema = false)
