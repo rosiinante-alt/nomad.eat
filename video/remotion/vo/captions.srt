@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:04,687
+Tokyo. A tiny diner. A menu I can not read a single line of.
+
+2
+00:00:05,000 --> 00:00:09,292
+Tourists point and hope. I built the app that ends that: nomad.eat.
+
+3
+00:00:09,700 --> 00:00:18,369
+It reads any menu, in any language, then it orders for you, out loud, in the local language. Even with the phone in airplane mode.
+
+4
+00:00:18,700 --> 00:00:21,597
+Airplane mode. Nothing in, nothing out.
+
+5
+00:00:22,400 --> 00:00:36,489
+I photograph the menu. ML Kit OCR runs on the phone, then Gemini Nano, also on the phone, turns those raw lines into structured data: names, prices, sizes, allergens, spice.
+
+6
+00:00:38,000 --> 00:00:44,891
+Every dish lands on the photo, exactly where it is printed, in the menu's own colors. The app sampled them.
+
+7
+00:00:47,500 --> 00:00:53,799
+And the badge proves it: this decode ran on this phone. No cloud. No account. No internet.
+
+8
+00:00:56,000 --> 00:01:00,819
+Spice levels, allergens, sizes, pulled straight out of the photo.
+
+9
+00:01:06,000 --> 00:01:09,071
+I tick three dishes. The total builds itself.
+
+10
+00:01:11,000 --> 00:01:16,962
+I press Speak my order, and the phone says it out loud. In Japanese. Restaurant polite.
+
+11
+00:01:25,000 --> 00:01:30,544
+Every word it says is on screen, so the waiter can read it, and a deaf traveler can too.
+
+12
+00:01:34,000 --> 00:01:41,276
+Then Listen. He answers. Speech to text on device, and the app tells me what he said, and what to say back.
+
+13
+00:01:41,600 --> 00:01:44,754
+That entire conversation just happened offline.
+
+14
+00:01:47,000 --> 00:01:51,687
+The hackathon asks for hybrid inference. The whole policy is one line.
+
+15
+00:01:52,000 --> 00:02:02,155
+Turn Wi-Fi on: the exact same scan answers from Firebase's cloud model. Nano when it can, cloud when it must. The badge always tells you which.
+
+16
+00:02:02,500 --> 00:02:12,786
+One gateway for every AI call: stable Nano profile, structured output, App Check, and a fallback that widens the window instead of losing your menu.
+
+17
+00:02:13,500 --> 00:02:20,996
+It already reads nine real menus: Tokyo, Sevilla, Chengdu, Lahore, Cairo, Sana'a.
+
+18
+00:02:22,500 --> 00:02:32,241
+One point four billion people travel every year. Menus stay stubbornly local. This works on a two hundred dollar phone, on a plane, in a subway.
+
+19
+00:02:32,500 --> 00:02:38,090
+And for travelers who are deaf, or can not speak, the text on screen is the whole point.
+
+20
+00:02:41,000 --> 00:02:46,599
+Open source, Apache two. nomad.eat. Read it, fork it, order anything.
+
+21
+00:02:48,000 --> 00:02:50,021
+Built with Firebase AI Logic.

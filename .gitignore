@@ -16,3 +16,13 @@ app/google-services.json
 # Keystores
 *.jks
 *.keystore
+
+# Video kit (video/) — regenerable artifacts only, sources stay tracked
+video/remotion/node_modules/
+video/remotion/build/
+video/remotion/clips/
+video/remotion/out/
+video/remotion/stills/cap-*.png
+video/remotion/stills/APP-07.jpg
+video/remotion/vo/mix.wav
+video/remotion/vo/sentences/

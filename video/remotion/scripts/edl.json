@@ -1,0 +1,24 @@
+{
+  "timeline": "Locked to docs/VIDEO_SCRIPT.md §5. Sum of durations = 175s (2:55).",
+  "segments": [
+    { "in": 0,  "dur": 3,  "src": "clip", "file": "clips/B-ROLL-01.mp4", "note": "hook: hands + printed menu" },
+    { "in": 3,  "dur": 4,  "src": "gfx",  "file": "out/Intro.mp4",      "note": "wordmark snap-in" },
+    { "in": 7,  "dur": 11, "src": "clip", "file": "clips/B-ROLL-02.mp4", "note": "phone in hand" },
+    { "in": 18, "dur": 6,  "src": "clip", "file": "clips/APP-01.mp4",    "note": "airplane toggle" },
+    { "in": 24, "dur": 10, "src": "clip", "file": "clips/APP-02.mp4",    "note": "viewfinder + decode" },
+    { "in": 34, "dur": 10, "src": "clip", "file": "clips/APP-03.mp4",    "note": "decoded menu + pan" },
+    { "in": 44, "dur": 8,  "src": "clip", "file": "clips/APP-04.mp4",    "note": "Offline · on-device badge" },
+    { "in": 52, "dur": 12, "src": "clip", "file": "clips/APP-05.mp4",    "note": "dish detail: sizes/allergens" },
+    { "in": 64, "dur": 6,  "src": "clip", "file": "clips/APP-06.mp4",    "note": "tick 3 dishes + total" },
+    { "in": 70, "dur": 14, "src": "clip", "file": "clips/APP-07.mp4",    "note": "Speak my order (TTS audio)" },
+    { "in": 84, "dur": 10, "src": "clip", "file": "clips/APP-08.mp4",    "note": "Listen: STT reply" },
+    { "in": 94, "dur": 10, "src": "still", "file": "stills/APP-07.jpg",  "overlay": "out/OfflineStamp.mov", "note": "freeze + 100% OFFLINE stamp" },
+    { "in": 104, "dur": 6, "src": "gfx",  "file": "out/CodeFlash.mp4",   "note": "PREFER_ON_DEVICE policy" },
+    { "in": 110, "dur": 8, "src": "clip", "file": "clips/APP-09.mp4",    "note": "same scan, Wi-Fi on → Cloud badge" },
+    { "in": 118, "dur": 12, "src": "gfx", "file": "out/ArchStrip.mp4",   "note": "vertical architecture strip" },
+    { "in": 130, "dur": 10, "src": "clip", "file": "clips/APP-10.mp4",   "note": "journal / menu gallery" },
+    { "in": 140, "dur": 10, "src": "gfx",  "file": "out/StatCards.mp4",  "note": "impact stats" },
+    { "in": 150, "dur": 8,  "src": "still", "file": "stills/APP-07.jpg", "note": "karaoke reuse" },
+    { "in": 158, "dur": 17, "src": "gfx",  "file": "out/EndCard.mp4",    "hold": 17, "note": "end card, fade to end" }
+  ]
+}
