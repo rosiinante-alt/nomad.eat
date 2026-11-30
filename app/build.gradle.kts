@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.mlkit.text.recognition.korean)
     implementation(libs.mlkit.text.recognition.chinese)
     implementation(libs.mlkit.translate)
+    implementation("com.google.mlkit:language-id:17.0.6")
 
     // Firebase AI Logic — hybrid (on-device Gemini Nano + cloud fallback)
     implementation(libs.firebase.ai)

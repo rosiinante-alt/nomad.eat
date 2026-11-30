@@ -42,17 +42,27 @@ class PhraseTranslator {
         }
     }
 
-    private fun sourceLanguageToMlkit(scriptHint: String): String? {
-        return when (scriptHint.lowercase()) {
-            "latin" -> "es"
-            "cyrillic" -> "ru"
-            "greek" -> "el"
-            "arabic" -> "ar"
-            "hebrew" -> "he"
-            "devanagari" -> "hi"
-            "cjk", "han", "zh" -> "zh"
-            "hiragana", "katakana", "ja" -> "ja"
-            "hangul", "ko" -> "ko"
+    private fun sourceLanguageToMlkit(langCode: String): String? {
+        // Input is already a language code (en, es, ja, ko, zh, ru, etc.)
+        // ML Kit Translate accepts string language codes directly
+        return when (langCode.lowercase()) {
+            // Map detected language codes to ML Kit language codes
+            "en" -> "en"
+            "es" -> "es"
+            "fr" -> "fr"
+            "de" -> "de"
+            "it" -> "it"
+            "pt" -> "pt"
+            "ru" -> "ru"
+            "el" -> "el"
+            "ar" -> "ar"
+            "he" -> "he"
+            "hi" -> "hi"
+            "ja" -> "ja"
+            "ko" -> "ko"
+            "zh" -> "zh"
+            "th" -> "th"
+            "vi" -> "vi"
             else -> null
         }
     }

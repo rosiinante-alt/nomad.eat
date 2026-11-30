@@ -2,8 +2,10 @@ package eat.nomad.nomadddd.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import com.google.mlkit.nl.languageid.LanguageIdentification
 import eat.nomad.app.ocr.MenuTextRecognizer
 import eat.nomad.app.translate.PhraseTranslator
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 
@@ -133,15 +135,39 @@ class OcrTranslationPipeline(
     }
 
     /**
-     * Detects the language of the OCR output.
-     * Uses script detection: CJK scripts vs Latin, etc.
+     * Detects the language of the OCR output using ML Kit Language ID.
+     * Falls back to script-based heuristic if Language ID fails.
      */
-    private fun detectLanguage(text: String): String = when {
+    private suspend fun detectLanguage(text: String): String {
+        // First try ML Kit Language ID for best accuracy
+        val langId = LanguageIdentification.getClient()
+        return try {
+            val result = langId.identifyLanguage(text).await()
+            // identifyLanguage returns a language code like "es", "ja", "zh", etc.
+            // If confidence is too low, return "und" (undetermined); in that case fall back to script heuristic
+            if (result == "und") {
+                detectLanguageByScript(text)
+            } else {
+                result
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("OcrTranslation", "Language ID failed, falling back to script detection: ${e.message}")
+            detectLanguageByScript(text)
+        }
+    }
+
+    /**
+     * Fallback: detects language by script type when Language ID is unavailable or fails.
+     */
+    private fun detectLanguageByScript(text: String): String = when {
         text.any { it in '\uAC00'..'\uD7AF' } -> "ko"  // Hangul (Korean)
         text.any { it in '\u3040'..'\u30FF' } -> "ja"  // Kana (Japanese)
         text.any { it in '\u4E00'..'\u9FFF' } -> "zh"  // Hanzi (Chinese)
-        text.any { it.isLetter() } -> "en"             // Latin script (default)
-        else -> "en"
+        text.any { it.code in 0x0600..0x06FF } -> "ar" // Arabic
+        text.any { it.code in 0x0E00..0x0E7F } -> "th" // Thai
+        text.any { it in 'А'..'я' } -> "ru"             // Cyrillic (Russian)
+        text.any { it.isLetter() } -> "es"              // Latin script: default to Spanish (most common menu language)
+        else -> "es"
     }
 
     /**
