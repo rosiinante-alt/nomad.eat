@@ -18,9 +18,8 @@ npm test             # Vitest suite
 `scripts/build-android.sh` builds with `vite.config.android.ts` (SPA mode, no
 server, self-hosted fonts so the WebView works offline), renames the emitted
 `_shell.html` to `index.html`, and copies the result into the Android assets.
-AAPT drops asset directories whose names start with `__`, so the menu photos
-are installed as `l5e-assets/` and remapped by the native asset handler; the
-paths the frontend sees never change.
+Menu photos ship under `menu-assets/<id>/`, matching the URLs the bundle
+already uses, so the paths the frontend sees never change.
 
 ## Layout
 

@@ -66,10 +66,10 @@ for p in public_assets.iterdir():
     if p.is_file():
         shutil.copy2(p, ASSETS / "assets" / p.name)
 
-# Menu photos live under /__l5e and are referenced by the bundle.
-for src in (BUILD / "__l5e",):
+# Menu photos live under /menu-assets and are referenced by the bundle.
+for src in (BUILD / "menu-assets",):
     if src.is_dir():
-        shutil.copytree(src, ASSETS / "__l5e", dirs_exist_ok=True)
+        shutil.copytree(src, ASSETS / "menu-assets", dirs_exist_ok=True)
 
 
 # Drop stale asset files the new build no longer produces.
