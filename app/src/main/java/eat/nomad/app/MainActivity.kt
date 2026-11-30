@@ -126,6 +126,21 @@ class MainActivity : ComponentActivity() {
         }
 
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage?): Boolean {
+                if (consoleMessage != null) {
+                    val level = when (consoleMessage.messageLevel()) {
+                        android.webkit.ConsoleMessage.MessageLevel.TIP -> "TIP"
+                        android.webkit.ConsoleMessage.MessageLevel.LOG -> "LOG"
+                        android.webkit.ConsoleMessage.MessageLevel.WARNING -> "WARN"
+                        android.webkit.ConsoleMessage.MessageLevel.ERROR -> "ERROR"
+                        else -> "?"
+                    }
+                    Log.i("NomadWeb", "[$level] ${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})")
+                    return true
+                }
+                return false
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 val needsCamera = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
                 if (!needsCamera) {
@@ -154,11 +169,6 @@ class MainActivity : ComponentActivity() {
                     pendingFileChooser = null
                     false
                 }
-            }
-
-            override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage): Boolean {
-                Log.i("NomadWeb", "[js] ${consoleMessage.message()} (${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})")
-                return true
             }
         }
 

@@ -44,37 +44,72 @@ class OrderSpeaker(context: Context) {
     /**
      * Creates the speech engine.
      *
-     * Some OEM engines are private to the system and refuse third-party apps:
-     * on a Samsung S24 Ultra, binding the default engine logs
-     * "not allowed to bind to private engine" and the app is left with no
-     * voice at all. So the engine is chosen explicitly, preferring a public
-     * one, and the default is only used when it is not private.
+     * Some OEM engines like Samsung TTS block third-party apps. The Android
+     * TextToSpeech framework does NOT automatically fall back to another engine
+     * when the default blocks the app—it just fails with ERROR status.
+     *
+     * Solution: When the default engine fails, query for TTS_SERVICE providers
+     * (the actual TTS engines) and bind to the first public one (usually Google TTS).
      */
     private fun createEngine(): TextToSpeech {
-        Log.d(TAG, "createEngine() starting")
-        val engine = TextToSpeech(appContext) { status ->
-            ready.value = status == TextToSpeech.SUCCESS
-            Log.d(TAG, "TTS init status=$status engine=${ttsEnginePackage ?: "default"} ready=${ready.value}")
+        Log.d(TAG, "createEngine() starting with default engine")
+        
+        return TextToSpeech(appContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val engine = tts?.defaultEngine
+                ready.value = true
+                ttsEnginePackage = engine
+                Log.d(TAG, "Default TTS engine ready: $engine")
+            } else {
+                Log.e(TAG, "Default TTS engine failed with status=$status - trying explicit fallback")
+                // Default failed (likely blocked). Query for all TTS_SERVICE providers.
+                val availableEngines = runCatching {
+                    val ttsIntent = android.content.Intent("android.intent.action.TTS_SERVICE")
+                    appContext.packageManager.queryIntentServices(
+                        ttsIntent,
+                        android.content.pm.PackageManager.MATCH_ALL
+                    ).mapNotNull { it.serviceInfo?.packageName }.distinct()
+                }.getOrNull() ?: emptyList()
+                
+                Log.d(TAG, "Available TTS service providers: $availableEngines")
+                
+                // Try Google TTS explicitly (most reliable public engine)
+                val googleEngine = availableEngines.firstOrNull { it.contains("google", ignoreCase = true) }
+                if (googleEngine != null) {
+                    Log.d(TAG, "Attempting explicit fallback to: $googleEngine")
+                    tts?.shutdown()
+                    tts = createEngineWithPackage(googleEngine)
+                } else {
+                    Log.e(TAG, "No fallback TTS engine available. Available engines: $availableEngines")
+                }
+            }
         }
-        ttsEnginePackage = engine.defaultEngine
-        Log.d(TAG, "Default engine package: $ttsEnginePackage")
-        val public = publicEnginePackage()
-        Log.d(TAG, "Public engine package: $public")
-        if (public != null && public != ttsEnginePackage) {
-            Log.d(TAG, "Default engine $ttsEnginePackage is private; switching to $public")
-            return TextToSpeech(appContext, { status ->
-                ready.value = status == TextToSpeech.SUCCESS
-                Log.d(TAG, "TTS init (public $public) status=$status ready=${ready.value}")
-            }, public)
-        }
-        Log.d(TAG, "Using default engine: $ttsEnginePackage")
-        return engine
+    }
+    
+    /**
+     * Creates a TTS engine bound to a specific package.
+     * Used when the default engine blocks the app.
+     */
+    private fun createEngineWithPackage(enginePackage: String): TextToSpeech {
+        Log.d(TAG, "Creating TTS with explicit engine: $enginePackage")
+        return TextToSpeech(appContext, { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ready.value = true
+                ttsEnginePackage = enginePackage
+                Log.d(TAG, "Explicit TTS engine ready: $enginePackage")
+            } else {
+                Log.e(TAG, "Explicit TTS engine $enginePackage failed with status=$status")
+            }
+        }, enginePackage)
     }
 
     /**
      * The package of an installed engine that third-party apps may bind to,
      * or null when there is none. Google TTS is the one engine every Android
      * device can install, so it is the one that is worth falling back to.
+     * 
+     * Note: This method is no longer used since the TextToSpeech framework
+     * now handles engine selection automatically.
      */
     private fun publicEnginePackage(): String? {
         val google = "com.google.android.tts"
@@ -104,7 +139,7 @@ class OrderSpeaker(context: Context) {
      * to showing the line on screen.
      */
     suspend fun speak(text: String, bcp47: String, rate: Float = 1.0f, voiceName: String = ""): Boolean {
-        val engine = tts ?: return false
+        var engine = tts ?: return false
         Log.d(TAG, "speak() called: text=\"${text.take(50)}\", lang=$bcp47, rate=$rate, voice=$voiceName, engineReady=${ready.value}")
 
         // The engine boots asynchronously; speaking before it is ready silently
@@ -113,10 +148,25 @@ class OrderSpeaker(context: Context) {
             Log.d(TAG, "Engine not ready, waiting up to ${ENGINE_TIMEOUT_MS}ms...")
             val becameReady = withTimeoutOrNull(ENGINE_TIMEOUT_MS) { ready.first { it } }
             if (becameReady != true) {
-                Log.e(TAG, "Engine boot timeout or failed")
-                return false
+                Log.e(TAG, "Engine boot timeout or failed; attempting fresh initialization...")
+                // Try to reinitialize the engine
+                try {
+                    tts?.shutdown()
+                    tts = createEngine()
+                    engine = tts ?: return false
+                    val retryReady = withTimeoutOrNull(ENGINE_TIMEOUT_MS) { ready.first { it } }
+                    if (retryReady != true) {
+                        Log.e(TAG, "Engine reinitialization also failed")
+                        return false
+                    }
+                    Log.d(TAG, "Engine reinitialized successfully")
+                } catch (e: Exception) {
+                    Log.e(TAG, "Exception during engine reinitialization", e)
+                    return false
+                }
+            } else {
+                Log.d(TAG, "Engine became ready")
             }
-            Log.d(TAG, "Engine became ready")
         }
 
         val locale = Locale.forLanguageTag(bcp47)
@@ -282,13 +332,19 @@ class OrderSpeaker(context: Context) {
         }
         val allVoices  = tts?.voices ?: emptySet()
         val offline    = allVoices.count { !it.isNetworkConnectionRequired }
-        Log.d(TAG, "TTS engine=$pkg brand=$brand ready=${ready.value} voices=${allVoices.size} offline=$offline")
+        val usingFallback = systemDefault != null && bound != null && systemDefault != bound
+        
+        Log.d(TAG, "TTS diagnostics: systemDefault=$systemDefault bound=$bound brand=$brand ready=${ready.value} voices=${allVoices.size} offline=$offline usingFallback=$usingFallback")
+        
         return EngineDiagnostics(
             enginePackage    = pkg,
             engineReady      = ready.value,
             voiceCount       = allVoices.size,
             offlineVoiceCount = offline,
             engineBrand      = brand,
+            systemDefaultEngine = systemDefault,
+            boundEngine = bound,
+            usingFallbackEngine = usingFallback
         )
     }
 

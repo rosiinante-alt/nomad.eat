@@ -229,15 +229,21 @@
   }
 
   window.__nomadDecode = async ({ kind, dataUrl }) => {
+    console.log("[nomad] __nomadDecode called, kind:", kind, "dataUrl length:", dataUrl ? dataUrl.length : 0);
     let base64 = "";
     if (dataUrl) {
-      const blob = await (await fetch(dataUrl)).blob();
-      base64 = await blobToBase64(blob);
+      console.log("[nomad] extracting base64 from dataUrl...");
+      base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
+      console.log("[nomad] base64 length:", base64.length);
+    } else {
+      console.error("[nomad] no dataUrl provided!");
     }
     // The scan runs on the phone; this promise settles when the result lands.
     // The phone ends a lost scan itself, so this wait is only longer than
     // the phone's own patience.
+    console.log("[nomad] calling native scan bridge...");
     const ack = JSON.parse(call("scan", base64, kind || "camera") || "{}");
+    console.log("[nomad] scan ack:", ack);
     if (!ack.id) throw new Error("Could not read that menu — try better light and a straighter shot.");
     const res = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {

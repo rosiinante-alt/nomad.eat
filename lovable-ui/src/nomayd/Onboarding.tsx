@@ -60,13 +60,35 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     if (speechTimer.current) window.clearTimeout(speechTimer.current);
     speechTimer.current = null;
     window.speechSynthesis?.cancel();
+    (window as any).nomadBridge?.stopOnboardingDemo?.();
     setSpeaking(false);
     setCur(-1);
   };
 
-  useEffect(() => () => {
-    if (speechTimer.current) window.clearTimeout(speechTimer.current);
-    window.speechSynthesis?.cancel();
+  useEffect(() => {
+    const handleDemoSegment = (e: Event) => {
+      const idx = (e as CustomEvent).detail?.index ?? -1;
+      setCur(idx);
+      if (idx >= 0) feel.tap();
+    };
+    const handleDemoEnd = () => {
+      setSpeaking(false);
+      setCur(-1);
+    };
+    const handleDemoError = () => {
+      setSpeaking(false);
+      setCur(-1);
+    };
+    document.addEventListener("demo-segment", handleDemoSegment);
+    document.addEventListener("demo-end", handleDemoEnd);
+    document.addEventListener("demo-error", handleDemoError);
+    return () => {
+      document.removeEventListener("demo-segment", handleDemoSegment);
+      document.removeEventListener("demo-end", handleDemoEnd);
+      document.removeEventListener("demo-error", handleDemoError);
+      if (speechTimer.current) window.clearTimeout(speechTimer.current);
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   const finish = () => { stopSpeech(); feel.done(); onFinish(); };
@@ -88,6 +110,7 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
   const swallowed = useRef(false);
   const swipeStart = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // The demo card and the language chips own their own horizontal gestures.
     if ((e.target as HTMLElement).closest("[data-no-swipe]")) { swipe.current = null; return; }
     swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, locked: false };
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -116,36 +139,29 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
     // A swipe that ends on a chip or switch must not also press it.
     swallowed.current = true;
     window.setTimeout(() => { swallowed.current = false; }, 350);
-    if (dx < -52) go(page + 1);
-    else if (dx > 52) go(page - 1);
+    // A short flick is enough to turn the page, and the distance counts from
+    // wherever the finger started — not from the middle of the paper.
+    if (dx < -SWIPE_THRESHOLD) go(page + 1);
+    else if (dx > SWIPE_THRESHOLD) go(page - 1);
   };
 
   const playDemo = () => {
     if (speaking) { feel.tap(); stopSpeech(); return; }
     feel.select();
     setSpeaking(true);
-    const synth = window.speechSynthesis;
-    const list = segs;
-    const step = (i: number) => {
-      if (speechTimer.current) window.clearTimeout(speechTimer.current);
-      if (i >= list.length) { speechTimer.current = window.setTimeout(() => { setSpeaking(false); setCur(-1); }, 500); return; }
-      setCur(i);
-      feel.tap();
-      const seg = list[i]!;
-      let done = false;
-      const next = () => { if (done) return; done = true; step(i + 1); };
-      // Fallback pacing when speech is unavailable or never ends.
-      speechTimer.current = window.setTimeout(next, synth ? 1200 + seg.local.length * 110 : 1400);
-      if (!synth) return;
-      const u = new SpeechSynthesisUtterance(seg.local);
-      u.lang = DEMO.voice;
-      u.rate = getSettings().rate;
-      u.onend = next;
-      u.onerror = next;
-      synth.speak(u);
-    };
-    synth?.cancel();
-    step(0);
+    setCur(-1);
+    const bridge = (window as any).nomadBridge;
+    if (!bridge || !bridge.playOnboardingDemo) {
+      // Fallback if bridge is not available
+      setSpeaking(false);
+      return;
+    }
+    // Convert segments to DemoSegment format: { local, lang }
+    const demoSegs = segs.map((seg) => ({
+      local: seg.local,
+      lang: DEMO.id,
+    }));
+    bridge.playOnboardingDemo(JSON.stringify(demoSegs));
   };
 
   const allergyPreview = chosenAllergies.length
@@ -336,6 +352,9 @@ export function Onboarding({ onFinish }: { onFinish: () => void }) {
 }
 
 const PAGES_N = 8;
+
+/** How far a finger has to travel to turn the page, in CSS pixels. */
+const SWIPE_THRESHOLD = 40;
 
 function WaiterPreview({ segs, cur, allergyNote, onClose }: { segs: Seg[]; cur: number; allergyNote: string | null; onClose: () => void }) {
   return (
