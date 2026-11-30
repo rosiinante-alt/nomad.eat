@@ -17,10 +17,9 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Single gateway to hybrid inference.
  *
- * Every request runs with InferenceMode.PREFER_ON_DEVICE: it uses the on-device
- * Gemini Nano model when the device has one (fully offline, free, private) and
- * transparently falls back to the cloud Gemini model otherwise. The response
- * tells you which backend was used, so the UI can show an offline badge.
+ * Online requests explicitly use cloud inference; offline requests explicitly
+ * use Gemini Nano. Network policy is selected by the caller so a capable phone
+ * does not silently route an online scan to Nano.
  *
  * Usage (structured output, works on both backends):
  *   val answer = MenuDecoder.decode(...)   // or call model().generateObject(...) directly:
@@ -77,15 +76,10 @@ object HybridAi {
     /**
      * How long the cloud may take to answer.
      *
-     * The SDK gives a request three minutes by default, which a long menu
-     * on a slow phone can use up. The scan waits longer than that on
-     * purpose: the page tells the traveller that the menu is being read, and
-     * a menu that arrives late is worth more than a menu that never does.
+     * Bound cloud attempts so an unreachable backend cannot hold the scan
+     * screen for several minutes.
      */
-    val REQUEST_TIMEOUT: Duration = 300.seconds
-
-    /** Competition policy: always try Gemini Nano before using Firebase cloud AI. */
-    private val INFERENCE_MODE = InferenceMode.PREFER_ON_DEVICE
+    val REQUEST_TIMEOUT: Duration = 12.seconds
 
     /**
      * Creates a hybrid model instance. A fresh instance per call is fine — the
@@ -96,6 +90,10 @@ object HybridAi {
 
     /** A model of a given name — the catalogue moves, the menu must not. */
     fun model(modelName: String, maxOutputTokens: Int = 1024): GenerativeModel =
+        cloudModel(modelName, maxOutputTokens)
+
+    /** Cloud-only inference for online requests; App Check must be valid. */
+    fun cloudModel(modelName: String = CLOUD_MODEL, maxOutputTokens: Int = 1024): GenerativeModel =
         Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
                 modelName = modelName,
@@ -104,16 +102,10 @@ object HybridAi {
                     temperature = TEMPERATURE
                 },
                 requestOptions = RequestOptions(timeoutInMillis = REQUEST_TIMEOUT.inWholeMilliseconds),
-                onDeviceConfig = OnDeviceConfig(
-                    mode = INFERENCE_MODE,
-                    maxOutputTokens = maxOutputTokens.coerceAtMost(ON_DEVICE_MAX_TOKENS),
-                    modelOption = com.google.firebase.ai.OnDeviceModelOption.STABLE,
-                )
             )
 
     /**
-     * Builds a model that never sends inference to the cloud. Useful for the
-     * airplane-mode experience and for verifying the competition's offline path.
+     * Builds a model that never sends inference to the cloud.
      */
     fun offlineModel(maxOutputTokens: Int = 1024): GenerativeModel =
         Firebase.ai(backend = GenerativeBackend.googleAI())
@@ -125,7 +117,7 @@ object HybridAi {
                 },
                 onDeviceConfig = OnDeviceConfig(
                     mode = InferenceMode.ONLY_ON_DEVICE,
-                    maxOutputTokens = maxOutputTokens,
+                maxOutputTokens = maxOutputTokens.coerceAtMost(ON_DEVICE_MAX_TOKENS),
                     modelOption = com.google.firebase.ai.OnDeviceModelOption.STABLE,
                 )
             )
@@ -164,6 +156,6 @@ object OnDeviceModel {
 
     /** Loads the model into memory to cut first-inference latency. */
     suspend fun warmUp() {
-        runCatching { HybridAi.model().onDeviceExtension?.warmUp() }
+        runCatching { HybridAi.offlineModel(HybridAi.ON_DEVICE_MAX_TOKENS).onDeviceExtension?.warmUp() }
     }
 }

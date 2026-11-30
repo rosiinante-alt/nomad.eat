@@ -11,11 +11,16 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.nomadeat"   // simplified package name for Samsung TTS compatibility
+        applicationId = "com.nomadeat"
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 6
+        versionName = "0.1.2"
+    }
+
+    buildTypes {
+        debug {
+        }
     }
 
     signingConfigs {
@@ -93,6 +98,7 @@ dependencies {
 
     // WebView shell: secure-origin asset serving + document-start JS injection
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit)
 }

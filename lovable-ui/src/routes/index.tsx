@@ -402,11 +402,13 @@ function OverlayPill({ menu, dish, visual, y0, cropH, on, onClick, index }: { me
   const name = menu.overlay === "local" ? dish.localName : dish.englishName;
   const low = (dish.confidence ?? 1) < 0.7;
   // Tokyo boxes are irregular, so text wraps to fit; the others read as one even line like the print.
-  const wrap = menu.identity === "tokyo";
-  const lines = wrap && name.length > 14 && w / h < 5.5 ? (w / h < 1.8 ? 3 : 2) : 1;
+  const wrap = true;
+  const lines = name.length > 20 && w / h < 5.5 ? 2 : 1;
   const perLine = Math.ceil(name.length / lines);
   const cw = menu.identity === "tapas" ? 0.62 : 0.52;
-  const fs = wrap ? Math.min((h / lines) * 0.78, w / (perLine * cw)) : Math.min(h * 0.62, (w * 0.92) / ((name.length + (dish.variants ? 1.5 : 0)) * cw));
+  // Tiny OCR boxes produce a mathematically valid but effectively invisible
+  // font size. Floor at 2.5% of image width so pills are legible at any resolution.
+  const fs = Math.max(menu.w * 0.025, Math.min((h / lines) * 0.9, w / (perLine * cw)));
   return (
     <motion.button
       onClick={(e) => { e.stopPropagation(); onClick(); }}
@@ -416,8 +418,8 @@ function OverlayPill({ menu, dish, visual, y0, cropH, on, onClick, index }: { me
       animate={{ opacity: 1, scale: on ? 1.05 : 1, y: on ? -2 : 0 }}
       exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
       transition={{ ...spring, delay: index * 0.02 }}
-      className={`overlay-pill absolute flex items-center px-[0.2em] ${wrap ? "justify-center text-center" : "justify-start text-left"} leading-[1.05] tracking-tight transition-colors ${on ? "ring-2 ring-card" : ""} ${low ? "underline decoration-dotted underline-offset-2" : ""}`}
-      style={{ ...profileVars(visual), left: `${(x / menu.w) * 100}%`, top: `${((y - y0) / cropH) * 100}%`, ...(wrap ? { width: `${(w / menu.w) * 100}%` } : { width: `${(w / menu.w) * 100}%`, whiteSpace: "nowrap", overflow: "hidden" }), height: `${(h / cropH) * 100}%`, fontSize: `${(fs / menu.w) * 100}cqw` } as MotionStyle}
+      className={`overlay-pill absolute flex min-h-[2.8%] items-center justify-center whitespace-normal break-words rounded px-[0.25em] py-[0.1em] text-center leading-[1.05] tracking-tight transition-colors ${on ? "ring-2 ring-card" : ""} ${low ? "underline decoration-dotted underline-offset-2" : ""}`}
+      style={{ ...profileVars(visual), left: `${(x / menu.w) * 100}%`, top: `${((y - y0) / cropH) * 100}%`, width: `${Math.min(64, Math.max(14, (w / menu.w) * 100))}%`, minHeight: `${Math.max(2.8, (h / cropH) * 100)}%`, height: "auto", maxHeight: "12%", overflow: "hidden", fontSize: `max(2.2cqw, ${(fs / menu.w) * 100}cqw)` } as MotionStyle}
     >
       {name}{dish.variants && <span className="ml-[0.3em] opacity-70">▾</span>}
       <AnimatePresence>

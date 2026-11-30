@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -23,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import eat.nomad.app.visual.OverlayView
 import eat.nomad.app.web.NomadAssetHandler
 import eat.nomad.app.web.NomadBridge
 
@@ -35,6 +37,7 @@ import eat.nomad.app.web.NomadBridge
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var overlayView: OverlayView
     private lateinit var bridge: NomadBridge
 
     private var pendingCameraGrant: PermissionRequest? = null
@@ -172,7 +175,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        bridge.attach(webView)
+        overlayView = OverlayView(this)
+        overlayView.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+
+        val frameLayout = FrameLayout(this)
+        frameLayout.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        frameLayout.addView(webView)
+        frameLayout.addView(overlayView)
+
+        bridge.attach(webView, overlayView)
         webView.addJavascriptInterface(bridge, "Nomad")
 
         // Acquire a wakelock to prevent Samsung FrecessHandler from freezing the app
@@ -182,7 +193,10 @@ class MainActivity : ComponentActivity() {
         wakeLock?.acquire()
         Log.i("NomadWeb", "wakelock acquired")
 
-        setContentView(webView)
+        // Keep the menu overlay in the WebView, where it shares the image's
+        // crop and viewport coordinates. A full-screen native canvas scales
+        // photo-pixel boxes against the entire screen and misplaces the labels.
+        setContentView(frameLayout)
         webView.loadUrl("https://$ASSET_DOMAIN/")
     }
 

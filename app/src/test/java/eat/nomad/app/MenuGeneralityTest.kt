@@ -76,7 +76,7 @@ class MenuGeneralityTest {
     }
 
     private fun decode(page: MenuPage): LocalMenuDecoder.Result = runBlocking {
-        val decoder = LocalMenuDecoder(PhraseTranslator())
+        val decoder = LocalMenuDecoder(PhraseTranslator()).apply { loggingEnabled = false }
         decoder.decode(page)
     }.also { result ->
         println("--- ${result.menu.restaurantContext} (${result.menu.menuLanguage}) ---")
@@ -170,6 +170,28 @@ class MenuGeneralityTest {
         )
 
         assertLanguage(result, "fr")
+    }
+
+    @Test
+    fun doesNotJoinSeparateStackedUnpricedDishes() {
+        val result = decode(page(listOf(
+            Print("Chez Marcel", 350, 30, 60),
+            Print("glace à la fraise", 180, 180),
+            Print("mousse au chocolat", 180, 215),
+            Print("tarte aux abricots", 180, 250),
+            Print("Poissons", 180, 340),
+            Print("truite aux amandes", 180, 375),
+            Print("saumon grillé", 180, 410),
+            Print("filet de sole", 180, 445),
+        )))
+
+        val names = result.menu.dishes.map { it.localName }
+        assertTrue("separate dishes should each have their own entry: $names", names.containsAll(listOf(
+            "glace à la fraise", "mousse au chocolat", "tarte aux abricots",
+            "truite aux amandes", "saumon grillé", "filet de sole",
+        )))
+        assertTrue("Poissons should be a heading", result.kinds[result.menu.dishes.indexOfFirst { it.localName == "Poissons" }] == "heading")
+        assertTrue("fish dishes should remain selectable: $names", names.containsAll(listOf("saumon grillé", "filet de sole")))
     }
 
     // ---------------- a German menu, prices beside the dishes ----------------

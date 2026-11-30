@@ -3,6 +3,8 @@ package eat.nomad.app.web
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 import android.graphics.Rect
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Firebase
@@ -23,6 +25,7 @@ import eat.nomad.app.visual.MenuAnchorer
 import eat.nomad.app.ocr.OcrLine
 import eat.nomad.app.ocr.OcrResult
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -36,7 +39,7 @@ import kotlin.math.roundToInt
 /**
  * Camera frame -> the exact MenuDef JSON the Lovable frontend consumes.
  *
- * Pipeline (all on-device except the AI decode, which prefers Gemini Nano):
+ * Pipeline (on-device):
  *   JPEG -> downscale -> ML Kit OCR (best of 4 script recognizers)
  *        -> Firebase AI decode (dishes + sections, structured output)
  *        -> MenuAnchorer (match printed names to OCR line boxes, sample colors)
@@ -123,6 +126,7 @@ class ScanPipeline(private val context: Context) {
 
     /** Runs the full pipeline. Throws with a user-readable message on failure. */
     suspend fun scan(jpegBytes: ByteArray): ScanOk {
+        val scanStarted = System.currentTimeMillis()
         android.util.Log.d("NomadScan", "scan() received ${jpegBytes.size} bytes")
         val id = "scan-" + SimpleDateFormat("MMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.filesDir, "scans").apply { mkdirs() }
@@ -132,11 +136,13 @@ class ScanPipeline(private val context: Context) {
         val w = bitmap.width
         val h = bitmap.height
         android.util.Log.d("NomadScan", "decoded bitmap: ${w}x${h} pixels")
+        android.util.Log.i("NomadScan", "stage=decodeBitmap ms=${System.currentTimeMillis() - scanStarted}")
 
         // Keep the photo for the journal; the frontend loads it from /scans/<id>.jpg.
         File(dir, "$id.jpg").outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
 
         val ocr = bestOcr(bitmap)
+        android.util.Log.i("NomadScan", "stage=ocr ms=${System.currentTimeMillis() - scanStarted} lines=${ocr.lines.size}")
         if (ocr.text.length < 8 || ocr.lines.size < 3) {
             throw ScanException("No menu text found — hold the phone steady over the menu.")
         }
@@ -144,8 +150,21 @@ class ScanPipeline(private val context: Context) {
             android.util.Log.i("NomadScan", "OCR ${bitmap.width}x${bitmap.height} lines=" + ocr.lines.joinToString(" | ") { "${it.text}[${it.box.left},${it.box.top},${it.box.right},${it.box.bottom}]" })
         }
 
+        // Keep OCR line order and MenuPage line indices identical. The local
+        // decoder returns anchors as line indices, which the overlay builder
+        // resolves back to these exact OCR boxes.
+        // Drop lines printed vertically (height > 3× width) — these are
+        // restaurant name bands or decorative text that run along the side of
+        // the menu and corrupt heading and dish anchoring for every other line.
+        val orderedOcr = ocr.copy(lines = ocr.lines
+            .filter { line ->
+                val lw = (line.box.right - line.box.left).coerceAtLeast(1)
+                val lh = (line.box.bottom - line.box.top).coerceAtLeast(1)
+                lh <= lw * 3
+            }
+            .sortedWith(compareBy<OcrLine> { it.box.top }.thenBy { it.box.left }))
         val page = MenuPage(
-            ocr.lines.map { line ->
+            orderedOcr.lines.map { line ->
                 PageLine(
                     text = line.text,
                     box = PixelBox(line.box.left, line.box.top, line.box.right, line.box.bottom),
@@ -159,19 +178,42 @@ class ScanPipeline(private val context: Context) {
         // without a camera, which is how the layout rules are tuned.
         runCatching { File(dir, "last-ocr.json").writeText(json.encodeToString(page)) }
 
-        val answer = decodeMenu(ocr, page)
+        val answer = decodeMenu(orderedOcr, page)
+        android.util.Log.i("NomadScan", "stage=decode ms=${System.currentTimeMillis() - scanStarted} source=${answer.source}")
         val decoded: DecodedMenu = answer.menu
         val anchorer = MenuAnchorer()
+        // A printed OCR line can contain several side-by-side entries (for
+        // example a two-column Chinese menu). A line is therefore not an
+        // exclusive anchor; only the exact word boxes of an entry should be.
+        // Offline entries already carry their line indices and can safely
+        // share one when their printed names occupy distinct horizontal areas.
         val taken = HashSet<Int>()
+
+        android.util.Log.i("NomadScan", "Anchoring: decoder returned ${decoded.dishes.size} dishes (source=${answer.source})")
 
         // Dishes: printed-name -> OCR line match, colors sampled from the photo.
         val dishList = mutableListOf<Dish>()
+        var skippedConfidence = 0
+        var skippedAnchor = 0
         for ((index, dish) in decoded.dishes.withIndex()) {
-            if (dish.confidence < MIN_CONFIDENCE) continue
-            val hits = answer.lineIndex?.getOrNull(index)?.takeIf { it !in taken }?.let { listOf(it) }
-                ?: anchorer.match(dish.localName, ocr, taken) ?: continue
-            hits.forEach { taken += it }
-            val union = unionRect(hits.map { ocr.lines[it].box })
+            if (dish.confidence < MIN_CONFIDENCE) {
+                skippedConfidence++
+                android.util.Log.d("NomadScan", "  dish $index SKIP: confidence=${dish.confidence} < $MIN_CONFIDENCE ('${dish.localName}')")
+                continue
+            }
+            // Resolve against the final ordered OCR lines by text. Decoder line
+            // indices can become stale when title/category filtering removes
+            // entries, causing labels to land on unrelated printed lines.
+            val wordBox = anchorer.matchWords(dish.localName, orderedOcr)
+            val hits = if (wordBox == null) anchorer.match(dish.localName, orderedOcr, taken) else emptyList()
+            if (wordBox == null && hits == null) {
+                skippedAnchor++
+                android.util.Log.d("NomadScan", "  dish $index SKIP: no word or line anchor ('${dish.localName}')")
+            }
+            val union = wordBox ?: hits?.let { matched ->
+                matched.forEach { taken += it }
+                unionRect(matched.map { orderedOcr.lines[it].box })
+            } ?: continue
             dishList += Dish(
                 id = "d$index",
                 page = 0,
@@ -180,8 +222,7 @@ class ScanPipeline(private val context: Context) {
                 romanized = dish.romanized.ifBlank { dish.localName },
                 priceText = dish.priceText,
                 box = pixelBox(union, w, h),
-                // The AI leaves this unset so the frontend reads the text; the
-                // offline decoder knows and says what each line is.
+                // Offline labels remain anchored to recognized text on the photo.
                 kind = answer.kinds?.getOrNull(index),
                 confidence = dish.confidence,
                 allergens = dish.allergens.mapNotNull(::normalizeAllergen).distinct(),
@@ -201,16 +242,47 @@ class ScanPipeline(private val context: Context) {
                 visual = anchoredVisual(anchorer.sampleStyle(bitmap, union)),
             )
         }
-        if (dishList.isEmpty()) {
-            throw ScanException("Found text but no clear dishes — try a straighter, closer shot.")
+        // When ML Kit merges a dense page into a few headings/column blobs,
+        // the layout decoder may find no orderable entries. Keep the scan
+        // readable by surfacing its actual OCR words at their own boxes rather
+        // than returning a successful menu with no dish overlays.
+        val needsRawOcr = answer.source == AiSource.ON_DEVICE && dishList.none { it.kind != "heading" }
+        if (needsRawOcr) {
+            dishList.clear()
+            val seen = HashSet<String>()
+            var fallbackIndex = 0
+            for (line in page.lines) {
+                val candidates = line.words.ifEmpty {
+                    listOf(PageWord(line.text, line.box))
+                }
+                for (word in candidates) {
+                    val text = word.text.trim()
+                    val letters = text.count(Char::isLetter)
+                    if (letters == 0 || text.length > 16 || repeatedGlyph(text) || !seen.add(text)) continue
+                    val box = Rect(word.box.left, word.box.top, word.box.right, word.box.bottom)
+                    if (box.width() <= 0 || box.height() <= 0) continue
+                    dishList += Dish(
+                        id = "ocr-${fallbackIndex++}", page = 0,
+                        localName = text, englishName = text, romanized = text,
+                        priceText = "", box = pixelBox(box, w, h),
+                        kind = "dish", confidence = 0.52,
+                    )
+                }
+            }
+            android.util.Log.w("NomadScan", "Offline layout found no dishes; showing ${dishList.size} raw OCR word overlays")
         }
+        if (dishList.isEmpty()) {
+            android.util.Log.w("NomadScan", "ERROR: no OCR words to display. Skipped: $skippedConfidence by confidence, $skippedAnchor by anchoring. OCR had ${ocr.lines.size} lines.")
+            throw ScanException("No readable menu words found. Try a closer, sharper photo.")
+        }
+        android.util.Log.i("NomadScan", "stage=anchor ms=${System.currentTimeMillis() - scanStarted} decoded=${decoded.dishes.size} anchored=${dishList.size} skipped=$skippedAnchor")
 
         // Section titles: translated in place, never orderable.
         val sectionTaken = HashSet<Int>()
         for (section in decoded.sections) {
-            val hits = anchorer.match(section.localName, ocr, sectionTaken) ?: continue
+            val hits = anchorer.match(section.localName, orderedOcr, sectionTaken) ?: continue
             hits.forEach { sectionTaken += it }
-            val union = unionRect(hits.map { ocr.lines[it].box })
+            val union = unionRect(hits.map { orderedOcr.lines[it].box })
             dishList += Dish(
                 id = "h-${dishList.size}",
                 page = 0,
@@ -239,7 +311,7 @@ class ScanPipeline(private val context: Context) {
             dishes = dishList,
             identity = "bodega",
             overlay = "english",
-            note = "Scanned on device",
+            note = if (needsRawOcr) "Showing detected text; dish matching was uncertain" else "Scanned on device",
             visual = paper,
         )
 
@@ -250,63 +322,20 @@ class ScanPipeline(private val context: Context) {
         return ScanOk(ok = true, menu = menu, source = if (answer.source == AiSource.ON_DEVICE) "ON_DEVICE" else "IN_CLOUD")
     }
 
+    private fun repeatedGlyph(text: String): Boolean {
+        val glyphs = text.filter(Char::isLetter).groupingBy { it }.eachCount()
+        return glyphs.isNotEmpty() && glyphs.maxOf { it.value } >= 5 &&
+            glyphs.maxOf { it.value }.toFloat() / glyphs.values.sum() > 0.65f
+    }
+
     /** Saved scanned menus (only ones whose photo still exists) for boot-time restore. */
     fun savedMenus(): List<MenuDef> =
         readManifest(File(context.filesDir, "scans"))
             .filter { File(context.filesDir, "scans/${it.id}.jpg").exists() }
             .map { it.def }
 
-    /**
-     * The AI decode is the primary path. When it cannot answer — App Check not
-     * registered, no connection, model still downloading — the scan still works:
-     * the offline decoder reads the same OCR lines into the same menu shape.
-     *
-     * A blocked cloud is not retried on every scan: the traveller waits seconds
-     * for nothing. The cloud is tried again after a short pause.
-     */
+    /** Decode on-device as the primary path. Cloud configuration and quota do not gate offline menus. */
     private suspend fun decodeMenu(ocr: OcrResult, page: MenuPage): Decoded {
-        if (System.currentTimeMillis() > cloudBlockedUntil) {
-            val started = System.currentTimeMillis()
-            var answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
-            val firstError = answer.exceptionOrNull()
-            if (answer.isFailure && firstError != null && isCloudBlocked(firstError)) {
-                // The attestation can go stale between two scans — the token
-                // the cloud remembers expires after an hour. A fresh one is
-                // worth one more try before the scan gives the menu to the
-                // phone.
-                android.util.Log.i("NomadScan", "Cloud refused the attestation — asking for a fresh one")
-                refreshAppCheckToken()
-                answer = runCatching { Graph.menuDecoder.decode(ocr.text, promptHint(ocr.script)) }
-            }
-            answer.getOrNull()?.let { hit ->
-                if (BuildConfig.DEBUG) {
-                    val seconds = (System.currentTimeMillis() - started) / 1000
-                    android.util.Log.i(
-                        "NomadScan",
-                        "Cloud menu: ${hit.value.restaurantContext} || ${hit.value.dishes.size} dishes, " +
-                            "${hit.value.sections.size} sections, ${hit.value.menuLanguage}, ${seconds}s",
-                    )
-                }
-                return Decoded(
-                    hit.value,
-                    hit.source,
-                    null,
-                    // The cloud keeps the dishes and the section titles apart,
-                    // so every dish it lists is a dish to order.
-                    List(hit.value.dishes.size) { "dish" },
-                )
-            }
-            val error = answer.exceptionOrNull() ?: firstError
-            if (error != null && isCloudBlocked(error)) {
-                cloudBlockedUntil = System.currentTimeMillis() + CLOUD_RETRY_MS
-                android.util.Log.w("NomadScan", "Cloud AI blocked (${error.message}) — decoding on device")
-            } else {
-                android.util.Log.w(
-                    "NomadScan",
-                    "AI decode unavailable (${error?.javaClass?.simpleName}: ${error?.message}) — decoding on device",
-                )
-            }
-        }
         val local = LocalMenuDecoder(Graph.phraseTranslator).decode(page)
         if (BuildConfig.DEBUG) {
             android.util.Log.i(
@@ -316,6 +345,19 @@ class ScanPipeline(private val context: Context) {
             )
         }
         return Decoded(local.menu, AiSource.ON_DEVICE, local.lineIndex, local.kinds)
+    }
+
+    /** Reject a technically successful cloud response that lost nearly all menu entries. */
+    private fun cloudAnswerLooksComplete(menu: DecodedMenu, page: MenuPage): Boolean {
+        val textLines = page.lines.count { line ->
+            line.words.any { word -> word.text.any(Char::isLetter) }
+        }
+        val minimum = when {
+            textLines >= 20 -> 4
+            textLines >= 10 -> 3
+            else -> 1
+        }
+        return menu.dishes.size >= minimum
     }
 
     /**
@@ -461,31 +503,44 @@ class ScanPipeline(private val context: Context) {
     private fun unreadInkShare(bitmap: Bitmap, lines: List<OcrLine>): Float = runCatching {
         val w = bitmap.width
         val h = bitmap.height
+        val columns = (w + INK_STEP - 1) / INK_STEP
+        val rows = (h + INK_STEP - 1) / INK_STEP
+        // Mark OCR coverage once on the same coarse grid used for pixel
+        // sampling. The previous implementation scanned every OCR rectangle
+        // for every sampled pixel (O(pixels * lines)); dense menus could keep
+        // the scan on the "Reading dishes" screen long enough to be killed.
+        val covered = BooleanArray(columns * rows)
+        for (line in lines) {
+            val left = (line.box.left / INK_STEP).coerceIn(0, columns - 1)
+            val right = (line.box.right / INK_STEP).coerceIn(left, columns - 1)
+            val top = (line.box.top / INK_STEP).coerceIn(0, rows - 1)
+            val bottom = (line.box.bottom / INK_STEP).coerceIn(top, rows - 1)
+            for (gy in top..bottom) {
+                val start = gy * columns + left
+                covered.fill(true, start, start + right - left + 1)
+            }
+        }
         val row = IntArray(w)
         var total = 0
         var inside = 0
         var y = 0
+        var gridY = 0
         while (y < h) {
             bitmap.getPixels(row, 0, w, 0, y, w, 1)
             var x = 0
+            var gridX = 0
             while (x < w) {
                 val rgb = row[x]
                 val lum = (((rgb shr 16) and 0xFF) * 299 + ((rgb shr 8) and 0xFF) * 587 + (rgb and 0xFF) * 114) / 1000
                 if (lum < INK_LIMIT) {
                     total++
-                    var covered = false
-                    for (line in lines) {
-                        val b = line.box
-                        if (x >= b.left && x <= b.right && y >= b.top && y <= b.bottom) {
-                            covered = true
-                            break
-                        }
-                    }
-                    if (covered) inside++
+                    if (covered[gridY * columns + gridX]) inside++
                 }
                 x += INK_STEP
+                gridX++
             }
             y += INK_STEP
+            gridY++
         }
         if (total == 0) 0f else (total - inside).toFloat() / total
     }.getOrDefault(1f)
@@ -497,10 +552,28 @@ class ScanPipeline(private val context: Context) {
         while (bounds.outWidth / (sample * 2) >= maxDim || bounds.outHeight / (sample * 2) >= maxDim) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val raw = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return null
-        val longest = maxOf(raw.width, raw.height)
-        if (longest <= maxDim) return raw
+        val oriented = runCatching {
+            val orientation = ExifInterface(bytes.inputStream()).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+            val matrix = Matrix().apply {
+                when (orientation) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                    ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                    ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                    ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                    ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                    ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+                    ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+                }
+            }
+            if (matrix.isIdentity) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, matrix, true)
+        }.getOrElse { raw }
+        val longest = maxOf(oriented.width, oriented.height)
+        if (longest <= maxDim) return oriented
         val scale = maxDim.toFloat() / longest
-        return Bitmap.createScaledBitmap(raw, (raw.width * scale).roundToInt(), (raw.height * scale).roundToInt(), true)
+        return Bitmap.createScaledBitmap(oriented, (oriented.width * scale).roundToInt(), (oriented.height * scale).roundToInt(), true)
     }
 
     private fun unionRect(rects: List<Rect>): Rect = Rect(
@@ -572,7 +645,7 @@ class ScanPipeline(private val context: Context) {
 
     companion object {
         private const val MANIFEST = "manifest.json"
-        private const val MAX_DIMENSION = 1600
+        private const val MAX_DIMENSION = 3200
         private const val MIN_CONFIDENCE = 0.5
         private const val MAX_SAVED = 24
 
@@ -589,15 +662,8 @@ class ScanPipeline(private val context: Context) {
          */
         private const val UNREAD_INK_LIMIT = 0.2f
 
-        /** How long a blocked cloud stays skipped before it is tried again. */
-        private const val CLOUD_RETRY_MS = 5 * 60_000L
-
         /** The band of the page, from the top, where the name is printed. */
         private const val TITLE_BAND = 0.18f
-
-        /** Set when the cloud refused us (App Check, quota, auth). */
-        @Volatile
-        private var cloudBlockedUntil = 0L
 
         private val SCRIPT_NAME = mapOf(
             "ja" to "Japanese", "ko" to "Korean", "zh" to "Chinese", "en" to "the menu's language",

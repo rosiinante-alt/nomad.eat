@@ -1,10 +1,10 @@
 package eat.nomad.app.ai
 
+import eat.nomad.app.ai.Box
+import eat.nomad.app.ai.MenuPage
+import eat.nomad.app.ai.PageLine
+import eat.nomad.app.ai.PageWord
 import eat.nomad.app.translate.PhraseTranslator
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withTimeoutOrNull
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.max
@@ -19,8 +19,7 @@ import kotlin.math.min
  * menu, the price is the price printed in the same column, and the pill box is
  * that word's own OCR box — so the overlay lands exactly on the printed text.
  *
- * The AI stays the primary path (it translates, explains and groups dishes);
- * this path keeps the traveller's scan usable when the cloud is out of reach.
+ * This decoder is the primary scan path and requires no network connection.
  */
 class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
@@ -47,26 +46,50 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     /** Prints what the decoder reads, step by step. */
     var trace = false
 
+    /** Android logs are useful in scans; tests can turn them off on the host JVM. */
+    var loggingEnabled = true
+
+    private fun log(priority: Int, message: String) {
+        if (!loggingEnabled) return
+        runCatching {
+            when (priority) {
+                android.util.Log.ERROR -> android.util.Log.e("LocalMenuDecoder", message)
+                android.util.Log.WARN -> android.util.Log.w("LocalMenuDecoder", message)
+                else -> android.util.Log.d("LocalMenuDecoder", message)
+            }
+        }
+    }
+
     suspend fun decode(page: MenuPage): Result {
         // The geometry of the page comes first: the language of the menu is
         // read from the lines that stand on their own, and how close two
         // lines have to stand to be read as one is a share of the page.
         val pageHeight = page.height
-        stackGap = (pageHeight * STACK_GAP_RATIO).toInt().coerceAtLeast(12)
-        priceGap = (pageHeight * PRICE_GAP_RATIO).toInt().coerceAtLeast(36)
-        val heights = page.lines.flatMap { it.words }.map { it.box.height() }.sorted()
+        // ML Kit may return separate column text blocks in a non-reading order.
+        // All downstream clustering expects stable top-to-bottom, left-to-right
+        // line indices, and those same indices anchor the rendered overlay.
+        val orderedLines = page.lines.sortedWith(
+            compareBy<PageLine> { it.box.top }.thenBy { it.box.left },
+        )
+        val heights = orderedLines.flatMap { it.words }.map { it.box.height() }.sorted()
         bodyHeight = if (heights.isEmpty()) 24 else heights[heights.size / 2]
-        val lang = detectLanguage(page)
+        // Stack gap: use body text height as the floor so adjacent dishes separated
+        // by a small gutter are never merged into one pill on low-res scans.
+        stackGap = (pageHeight * STACK_GAP_RATIO).toInt().coerceAtLeast((bodyHeight * 0.65f).toInt())
+        priceGap = (pageHeight * PRICE_GAP_RATIO).toInt().coerceAtLeast(bodyHeight * 2)
+        val lang = detectLanguage(page.copy(lines = orderedLines))
         this.lang = lang
+        log(android.util.Log.INFO, "stage=decode-input ms=${System.currentTimeMillis()} lines=${orderedLines.size} lang=$lang")
         val entries = try {
-            readEntries(page.lines, lang)
+            readEntries(orderedLines, lang)
         } catch (e: Exception) {
-            android.util.Log.e("LocalMenuDecoder", "readEntries crashed: ${e.message}", e)
+            runCatching { log(android.util.Log.ERROR, "readEntries crashed: ${e.message}") }
             throw e
         }
-        android.util.Log.d("LocalMenuDecoder", "readEntries returned ${entries.size} entries")
+            log(android.util.Log.DEBUG, "readEntries returned ${entries.size} entries")
+        log(android.util.Log.INFO, "stage=readEntries ms=${System.currentTimeMillis()} entries=${entries.size}")
         if (entries.isEmpty()) {
-            android.util.Log.w("LocalMenuDecoder", "No entries found - returning empty menu")
+            log(android.util.Log.WARN, "No entries found - returning empty menu")
             return Result(
                 DecodedMenu(menuLanguage = lang, restaurantContext = "", dishes = emptyList(), sections = emptyList()),
                 emptyList(),
@@ -76,24 +99,31 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
         // The printed title names the place; the dish list starts below it.
         val (title, titleLines) = titleBlock(entries, pageHeight)
-        android.util.Log.d("LocalMenuDecoder", "titleBlock: title='$title', titleLines=${titleLines.size}")
+        log(android.util.Log.DEBUG, "titleBlock: title='$title', titleLines=${titleLines.size}")
         val dishLines = entries.withIndex()
             .filter { it.index !in titleLines && it.value.name.isNotEmpty() }
             .map { it.value }
-        android.util.Log.d("LocalMenuDecoder", "dishLines: ${dishLines.size} dishes after filtering")
-        
+        val outputLines = dishLines
+            .distinctBy { Triple(it.name, it.price, it.kind) }
+            .sortedBy { it.line }
+        log(android.util.Log.DEBUG, "dishLines: ${dishLines.size} dishes after filtering")
+
         if (dishLines.isEmpty()) {
-            android.util.Log.w("LocalMenuDecoder", "No dish lines found after title filtering")
+            log(android.util.Log.WARN, "No dish lines found after title filtering")
         } else {
             dishLines.take(5).forEach {
-                android.util.Log.d("LocalMenuDecoder", "  dish: name='${it.name}' price='${it.price}' kind=${it.kind}")
+                log(android.util.Log.DEBUG, "  dish: name='${it.name}' price='${it.price}' kind=${it.kind}")
             }
         }
 
-        val names = dishLines.map { it.name }.distinct()
-        val english = if (lang == "en") emptyMap() else translateAll(names, lang)
+        val names = outputLines.filter { it.kind != "heading" }.map { it.name }.distinct()
+        // Never download an ML Kit model on the synchronous scan path. A Google
+        // Task can remain active after coroutine timeout and keep the UI waiting.
+        val english = emptyMap<String, String>()
+        log(android.util.Log.INFO, "stage=translation-skipped names=${names.size} lang=$lang")
 
-        val dishes = dishLines.map { entry ->
+        val kinds = outputLines.map { it.kind }
+        val dishes = outputLines.map { entry ->
             DecodedDish(
                 localName = entry.name,
                 englishName = english[entry.name] ?: entry.name,
@@ -118,8 +148,8 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 dishes = dishes,
                 sections = emptyList(),
             ),
-            lineIndex = dishLines.map { it.line },
-            kinds = dishLines.map { it.kind },
+            lineIndex = outputLines.map { it.line },
+            kinds = kinds,
         )
     }
 
@@ -164,15 +194,18 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         val line: Int,
         val top: Int,
         /** How big the words of the entry are printed. */
-        val height: Int = 0,
+        var height: Int = 0,
     )
 
     /** Reads every word of the photo and works out what each one is. */
     private fun readEntries(lines: List<PageLine>, lang: String): List<Entry> {
+        log(android.util.Log.DEBUG, "readEntries: START with ${lines.size} lines")
+        val startMs = System.currentTimeMillis()
+
         val tokens = tokens(lines, lang)
+        log(android.util.Log.INFO, "stage=tokens ms=${System.currentTimeMillis() - startMs} tokens=${tokens.size}")
         if (tokens.isEmpty()) return emptyList()
 
-        android.util.Log.d("LocalMenuDecoder", "readEntries: initial tokens=${tokens.size}")
         val tokensByType = tokens.groupingBy { 
             when {
                 it.isPriceOnly -> "priceOnly"
@@ -181,7 +214,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 else -> "unpriced"
             }
         }.eachCount()
-        android.util.Log.d("LocalMenuDecoder", "  tokens by type: $tokensByType")
+        log(android.util.Log.DEBUG, "readEntries: grouped tokens by type in ${System.currentTimeMillis() - startMs}ms: $tokensByType")
 
         val used = HashSet<Int>()
         val entries = mutableListOf<Entry>()
@@ -194,10 +227,10 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             noteWords(row).forEach { used += it }
             val noteAfter = used.size
             if (noteAfter > noteBefore) {
-                android.util.Log.d("LocalMenuDecoder", "  removed ${noteAfter - noteBefore} note words")
+                log(android.util.Log.DEBUG, "  removed ${noteAfter - noteBefore} note words")
             }
         }
-        android.util.Log.d("LocalMenuDecoder", "  after note removal: used=${used.size} tokens")
+        log(android.util.Log.DEBUG, "  after note removal: used=${used.size} tokens")
 
         // --- priced entries: a price finds the name printed above it ---
         var pricedBefore = entries.size
@@ -219,40 +252,104 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 if (group.isEmpty()) continue
                 val cleaned = clean(group.joinToString(" ") { it.text })
                 val name = cleanGroup(cleaned) ?: continue
+                if (isSectionTitle(name)) {
+                    // This price is aligned with a heading above the actual
+                    // dish row. Leave it available for the next line's name.
+                    val headingName = name
+                    val heading = Entry(headingName, "", "heading", group.first().line, group.first().box.top,
+                        group.maxOfOrNull { it.box.height() } ?: 16)
+                    val existingHeading = entries.indexOfFirst { it.kind == "heading" && it.name == heading.name }
+                    if (existingHeading >= 0) entries.removeAt(existingHeading)
+                    entries += heading
+                    val nextLine = tokens.filter { token ->
+                        token.price == null && token.id !in used && token.line != heading.line &&
+                            token.box.top >= heading.top && !token.noise
+                    }.groupBy { it.line }.values
+                        .minByOrNull { line -> line.minOf { it.box.top } }
+                        .orEmpty()
+                    val dishName = cleanGroup(clean(nextLine.sortedBy { it.box.left }.joinToString(" ") { it.text }))
+                    if (dishName != null && plausibleName(dishName) && !isSectionTitle(dishName)) {
+                        nextLine.forEach { used += it.id }
+                        entries += Entry(dishName, price.price.orEmpty(), "dish", nextLine.first().line,
+                            nextLine.minOf { it.box.top }, nextLine.maxOf { it.box.height() })
+                    }
+                    continue
+                }
                 if (!plausibleName(name)) {
-                    android.util.Log.d("LocalMenuDecoder", "  REJECTED priced: plausibleName failed on '$name'")
+                    log(android.util.Log.DEBUG, "  REJECTED priced: plausibleName failed on '$name'")
                     continue
                 }
                 if (name.lowercase() in NOISE) {
-                    android.util.Log.d("LocalMenuDecoder", "  REJECTED priced: name in NOISE '$name'")
+                    log(android.util.Log.DEBUG, "  REJECTED priced: name in NOISE '$name'")
                     continue
                 }
-                // A heading is never the name of a dish, but a dish printed in
-                // big letters (the signature set of the place) still is.
-                if (isDisplay(group) && price.price.isNullOrEmpty()) {
-                    android.util.Log.d("LocalMenuDecoder", "  REJECTED priced: isDisplay && no price on '$name'")
-                    continue
-                }
-                // Only a real dish claims its words.
+                // Keep section labels even when OCR groups them beside a price.
                 group.forEach { used += it.id }
+                val kind = "dish"
                 entries += Entry(
-                    name, price.price.orEmpty(), "dish", group.first().line, group.first().box.top,
+                    name, price.price.orEmpty(), kind, group.first().line, group.first().box.top,
                     group.maxOfOrNull { it.box.height() } ?: 16,
                 )
-                android.util.Log.d("LocalMenuDecoder", "  ACCEPTED priced: '$name' price='${price.price}'")
+                log(android.util.Log.DEBUG, "  ACCEPTED priced: '$name' price='${price.price}'")
             }
         }
-        android.util.Log.d("LocalMenuDecoder", "  priced entries: added ${entries.size - pricedBefore} dishes")
+
+        // Many Chinese menus print a dish and its price on the same baseline,
+        // with generous horizontal spacing between the name and price. The
+        // sideWords heuristic is designed for nearby labels and can miss these
+        // rows. When script detection identifies a CJK menu, pair each price
+        // with the closest unused same-row name to its left, constrained by
+        // the midpoint to adjacent prices.
+        if (lang in setOf("zh", "ja", "ko")) {
+            val cjkPrices = tokens.filter { it.isPriceOnly }
+            for (row in clusterRows(cjkPrices)) {
+                val prices = row.sortedBy { it.priceBox.left }
+                for ((priceIndex, price) in prices.withIndex()) {
+                    if (entries.any { it.price == price.price && it.top == price.box.top }) continue
+                    val leftBound = if (priceIndex == 0) Int.MIN_VALUE else midpoint(prices[priceIndex - 1], price)
+                    val rightBound = if (priceIndex == prices.lastIndex) Int.MAX_VALUE else midpoint(price, prices[priceIndex + 1])
+                    val candidates = tokens.filter { name ->
+                        name.price == null && name.id !in used && !name.noise &&
+                            name.box.centerX() in leftBound until rightBound &&
+                            verticalOverlap(name.box, price.priceBox) >= 0.3 * min(name.box.height(), price.priceBox.height()) &&
+                            name.box.right <= price.priceBox.left
+                    }
+                    val group = candidates.groupBy { it.line }.values
+                        .maxByOrNull { line -> line.sumOf { it.box.width() } }
+                        .orEmpty().sortedBy { it.box.left }
+                    val name = cleanGroup(clean(group.joinToString(" ") { it.text })) ?: continue
+                    if (!plausibleName(name) || name.lowercase() in NOISE) continue
+                    if (isSectionTitle(name)) {
+                        val heading = group.joinToString(" ") { it.text }
+                        entries += Entry(heading, "", "heading", group.first().line, group.first().box.top,
+                            group.maxOfOrNull { it.box.height() } ?: 16)
+                        group.forEach { used += it.id }
+                        continue
+                    }
+                    group.forEach { used += it.id }
+                    val kind = if (isSectionTitle(name)) "heading" else "dish"
+                    entries += Entry(name, if (kind == "heading") "" else price.price.orEmpty(), kind, group.first().line, group.first().box.top,
+                        group.maxOfOrNull { it.box.height() } ?: 16)
+                    log(android.util.Log.DEBUG, "  CJK row match: '$name' price='${price.price}'")
+                }
+            }
+        }
+        log(android.util.Log.DEBUG, "  priced entries: added ${entries.size - pricedBefore} dishes")
 
         // --- unpriced entries: names and section titles ---
         val free = tokens.filter { it.price == null && it.id !in used }
-        android.util.Log.d("LocalMenuDecoder", "  unpriced: ${free.size} tokens available")
+        log(android.util.Log.DEBUG, "  unpriced: ${free.size} tokens available")
         var unpricedBefore = entries.size
-        for (group in nameGroups(free)) {
+        val groups = nameGroups(free)
+        log(android.util.Log.DEBUG, "  nameGroups: ${groups.size} groups from $${free.size} free tokens")
+        for ((gi, group) in groups.withIndex()) {
             // The crumbs of the OCR are printed on the page, but they are
             // not part of what it says.
             var words = group.filter { it.isWord() }
-            if (words.isEmpty()) continue
+            if (words.isEmpty()) {
+                log(android.util.Log.DEBUG, "    group[$gi]: no words after isWord() filter")
+                continue
+            }
             // A group that mixes the size of the type: the big words are the
             // title of the menu, the small ones are the note printed around
             // it.
@@ -260,7 +357,10 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             val middle = words.map { it.box.height() }.sorted()[words.size / 2]
             if (biggest >= middle * MIXED_TYPE) {
                 words = words.filter { it.box.height() >= biggest * TITLE_TYPE }
-                if (words.isEmpty()) continue
+                if (words.isEmpty()) {
+                    log(android.util.Log.DEBUG, "    group[$gi]: no words after MIXED_TYPE filter")
+                    continue
+                }
             }
             val raw = clean(words.joinToString(" ") { it.text })
             if (trace) {
@@ -269,24 +369,36 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             }
             // The address of the site the menu was printed with is not a
             // dish.
-            if (WEB_ADDRESS.containsMatchIn(raw)) continue
-            val name = cleanGroup(raw) ?: continue
+            if (WEB_ADDRESS.containsMatchIn(raw)) {
+                log(android.util.Log.DEBUG, "    group[$gi]: rejected WEB_ADDRESS match '$raw'")
+                continue
+            }
+            // One-word section labels may be positioned beside a priced row
+            // and accidentally consumed by its name matcher. Keep an explicit
+            // heading candidate even when it has already been claimed there.
+            val name = cleanGroup(raw) ?: run {
+                log(android.util.Log.DEBUG, "    group[$gi]: cleanGroup returned null for '$raw'")
+                null as String?
+            }
+            if (name == null) continue
             if (!plausibleName(name)) {
-                android.util.Log.d("LocalMenuDecoder", "  REJECTED unpriced: plausibleName failed on '$name'")
+                log(android.util.Log.DEBUG, "    group[$gi]: rejected plausibleName failed on '$name'")
                 continue
             }
             if (name.lowercase() in NOISE) {
-                android.util.Log.d("LocalMenuDecoder", "  REJECTED unpriced: name in NOISE '$name'")
+                log(android.util.Log.DEBUG, "    group[$gi]: rejected name in NOISE '$name'")
                 continue
             }
-            val kind = if (isSectionTitle(name) || isDisplay(words)) "heading" else "dish"
+            val kind = if (isSectionTitle(name) || isDisplay(words) ||
+                (words.any { it.text.lowercase() in LATIN_SECTIONS } && name.split(' ').size <= 3)
+            ) "heading" else "dish"
             entries += Entry(
                 name, "", kind, words.first().line, words.first().box.top,
                 words.maxOfOrNull { it.box.height() } ?: 16,
             )
-            android.util.Log.d("LocalMenuDecoder", "  ACCEPTED unpriced: '$name' kind=$kind")
+            log(android.util.Log.DEBUG, "    group[$gi]: ACCEPTED '$name' kind=$kind")
         }
-        android.util.Log.d("LocalMenuDecoder", "  unpriced entries: added ${entries.size - unpricedBefore} items")
+        log(android.util.Log.DEBUG, "  unpriced entries: added ${entries.size - unpricedBefore} items")
 
         return entries.sortedBy { it.line }
     }
@@ -527,7 +639,8 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         // Digits in a name are a misread price or a tax note.
         if (t.any { it.isDigit() }) return true
         // OCR crumbs left by a broken line ("nc", "v", "ne").
-        if (t.length <= 2 && t.all { it.isLetter() } && t !in SHORT_WORDS && t !in funcWords()) return true
+        // For CJK languages, short tokens are valid dish names, not crumbs.
+        if (t.length <= 2 && t.all { it.isLetter() } && t !in SHORT_WORDS && t !in funcWords()) return false
         return false
     }
 
@@ -647,7 +760,8 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         val over = tokens.filter {
             it.price == null && it.id !in used &&
                 it.box.bottom <= column.top + NAME_TOLERANCE &&
-                column.top - it.box.bottom <= priceGap
+                column.top - it.box.bottom <= priceGap &&
+                verticalDistance(it.box, column) <= priceGap
         }
         val beside = tokens.filter {
             it.price == null && it.id !in used &&
@@ -837,39 +951,44 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * lines stacked over the name belong to it.
      */
     private fun grow(seed: List<Token>, all: List<Token>, used: Set<Int>): List<Token> {
+        val t0 = System.currentTimeMillis()
+        log(android.util.Log.INFO, "stage=grow-start ms=0 seed=${seed.size}")
         val out = seed.filter { it.isWord() }.toMutableList()
-        if (out.isEmpty()) return emptyList() // Can't grow from empty seed
+        if (out.isEmpty()) return emptyList()
         val taken = seed.map { it.id }.toMutableSet()
         val names = all.filter { it.price == null }
+        // Precompute lines that have price-only tokens to avoid scanning all on every segment
+        val linesWithPriceOnly = if (lang !in setOf("zh", "ja", "ko")) {
+            all.filter { it.isPriceOnly }.groupBy { it.line }.keys
+        } else emptySet()
         var changed = true
+        var iterations = 0
         while (changed) {
+            iterations++
             changed = false
-            val span = union(out) ?: continue // Safety: skip if no valid box yet
+            val span = union(out) ?: break
             for (line in names.groupBy { it.line }.values) {
                 for (segment in segmentRow(line.sortedBy { it.box.left })) {
-                    // The words of a dish that is already on the menu are
-                    // not taken a second time.
                     if (segment.any { it.id in taken || it.id in used }) continue
-                    // A segment that starts with a quantity ("2 pieces of
-                    // ...") is a dish of its own, not the continuation of the
-                    // name above it.
                     if (startsItem(segment)) continue
-                    // A section title printed above the dish is not part of
-                    // it: the title has its own place on the menu.
-                    val printed = clean(segment.joinToString(" ") { it.text })
-                    if (isSectionTitle(printed)) continue
+                    if (isSectionTitle(clean(segment.joinToString(" ") { it.text }))) continue
                     val words = segment.filter { it.isWord() }
-                    if (words.isEmpty()) continue
-                    if (words.none { horizontalOverlap(it.box, span) > 0 }) continue
-                    val block = union(segment) ?: continue // Safety
-                    if (verticalDistance(block, span) > stackGap) continue
+                    if (words.isEmpty() || words.none { horizontalOverlap(it.box, span) > 0 }) continue
+                    val block = union(words) ?: continue
+                    // Wrapped names are close; a full baseline step is another item.
+                   val tightGap = (bodyHeight * 1.2f).toInt()
+                    if (verticalDistance(block, span) > tightGap) continue
                     if (horizontalOverlap(block, span) < min(block.width(), span.width()) * GROW_OVERLAP) continue
+                    // A close, aligned line can be the rest of a wrapped name.
+                    // A line that owns its own price is always a separate dish.
+                    if (segment.first().line in linesWithPriceOnly) continue
                     out += words
                     taken += words.map { it.id }
                     changed = true
                 }
             }
         }
+        log(android.util.Log.INFO, "stage=grow-end ms=${System.currentTimeMillis() - t0} iterations=$iterations result=${out.size}")
         return nameOrder(out)
     }
 
@@ -891,11 +1010,21 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         // A short word of the language is a word: "IN", "ON", "DE".
         if (word.length <= 2 && word.lowercase() in funcWords()) return false
         // Every letter counts, accent or not: "Brás" is a word, not a crumb.
-        val latin = word.filter { it.isLetter() }
-        if (latin.isEmpty()) return false
-        if (latin.length * 2 < word.length) return false
+        val letters = word.filter { it.isLetter() }
+        if (letters.isEmpty()) return false
+        if (letters.length * 2 < word.length) return false
+        // The vowel heuristic is useful for rejecting Latin OCR crumbs such
+        // as "bhn", but it rejects every Chinese, Japanese, Korean, Arabic,
+        // Thai, etc. word because those scripts do not use Latin vowels.
+        // Apply it only when the token is entirely Latin; script-aware OCR
+        // text in other writing systems is valid even without a Latin vowel.
+        val latin = letters.filter { it in 'A'..'Z' || it in 'a'..'z' }
+        if (latin.isEmpty() || latin.length != letters.length) return false
         return latin.none { isVowel(it) }
     }
+
+    /** Script-aware word-noise predicate exposed for regression tests. */
+    internal fun isNoiseWordForTest(text: String): Boolean = isNoiseToken(text) || isGarbage(text)
 
     /**
      * Is this letter a vowel? An accented one is too: "á" is an "a".
@@ -934,25 +1063,25 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * the same item.
      */
     private fun nameGroups(names: List<Token>): List<List<Token>> {
+        val t0 = System.currentTimeMillis()
+        log(android.util.Log.INFO, "stage=nameGroups-start ms=0 names=${names.size}")
         val groups = mutableListOf<MutableList<Token>>()
-        for (row in clusterRows(names)) {
-            for (segment in segmentRow(row)) {
-                val box = union(segment) ?: continue // Safety
-                val host = groups.mapNotNull { group ->
-                    val other = union(group) ?: return@mapNotNull null
-                    if (verticalDistance(other, box) <= stackGap &&
-                        horizontalOverlap(other, box) >= min(other.width(), box.width()) * 0.5
-                    ) group.first() else null
-                }.firstOrNull()
-                if (host != null) {
-                    groups.first { it.contains(host) }.addAll(segment)
-                } else {
-                    groups.add(segment.toMutableList())
-                }
+        val rows = clusterRows(names)
+        log(android.util.Log.INFO, "stage=nameGroups-rows ms=${System.currentTimeMillis() - t0} rows=${rows.size}")
+        var rowIdx = 0
+        for (row in rows) {
+            rowIdx++
+            val segments = segmentRow(row)
+            if (rowIdx % 10 == 0) {
+                log(android.util.Log.INFO, "stage=nameGroups-progress ms=${System.currentTimeMillis() - t0} row=$rowIdx/${rows.size}")
+            }
+            for (segment in segments) {
+                if (union(segment) == null) continue
+                groups.add(segment.toMutableList())
             }
         }
-        val out = groups.map { group -> readingOrder(group) }
-        return out
+        log(android.util.Log.INFO, "stage=nameGroups-end ms=${System.currentTimeMillis() - t0} groups=${groups.size}")
+        return groups.map { group -> readingOrder(group) }
     }
 
     /** The words in the order a reader reads them: line by line, left to right. */
@@ -1069,14 +1198,23 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     /** A name worth showing: real words, not a timestamp or a list of ingredients. */
     private fun plausibleName(name: String): Boolean {
         val n = name.trim()
-        if (n.length < 2 || n.length > 60) return false
+        // For CJK languages, single characters are valid dish names; for others, minimum 2 chars.
+        val minLen = if (lang in setOf("zh", "ja", "ko")) 1 else 2
+        if (n.length < minLen || n.length > 60) return false
         if (TIME.containsMatchIn(n)) return false
         // "1 piece of Extra Fried Chicken" is a size, not a dish to order.
         if (n.first().isDigit()) return false
         val letters = n.count { it.isLetter() }
-        if (letters < 2) return false
+        // For CJK, count characters instead of just letters (Chinese chars may not pass isLetter())
+        val letterCount = if (lang in setOf("zh", "ja", "ko")) {
+            n.count { it.isLetter() || it.code in 0x4E00..0x9FFF || it.code in 0x3040..0x309F || it.code in 0xAC00..0xD7AF }
+        } else letters
+        if (letterCount < minLen) {
+            if (trace) log(android.util.Log.DEBUG, "    plausibleName REJECT '$n': letterCount=$letterCount < minLen=$minLen")
+            return false
+        }
         // Digits louder than letters: a price that the OCR mangled, not a dish.
-        if (n.count { it.isDigit() } >= letters) return false
+        if (n.count { it.isDigit() } >= letterCount) return false
         // A digit glued inside a word ("Fo0Q") is a misread, not a dish.
         if (Regex("""\p{L}\d|\d\p{L}""").containsMatchIn(n)) return false
         // A word cut in half by the OCR ("Soft-").
@@ -1191,7 +1329,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         }
         // "2 pieces of Extra Fried Chicken" is an extra dish, not a quantity.
         text = text.replace(QUANTITY, "").trim()
-        text = text.split(' ').takeWhile { it.lowercase() !in NOTE_WORDS }.joinToString(" ").trim()
+        text = text.split(' ').takeWhile { it.lowercase().trimEnd(':') !in NOTE_WORDS }.joinToString(" ").trim()
         val words = text.split(' ').filter { it.isNotBlank() }
         val kept = words.filter { word ->
             val lower = word.lowercase()
@@ -1220,9 +1358,17 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (name.any { it.isDigit() }) return false
         val lower = name.lowercase()
         if (CJK_SECTIONS.any { it in lower }) return true
+        // Multilingual headings often have a translated English label after
+        // the native-script label (e.g. 고기 Meat Selections, 主食 Main).
+        if (name.any { it.code in 0x0E00..0x0E7F || it.code in 0xAC00..0xD7AF || it.code in 0x1100..0x11FF }) {
+            val latinWords = lower.split(' ', '\t', '·', '|').filter { it.any(Char::isLetter) && it.all { c -> c in 'a'..'z' } }
+            val sectionWords = LATIN_SECTIONS + setOf("selections", "stew", "stews", "appetizers", "dishes", "desserts", "main")
+            if (latinWords.isNotEmpty() && latinWords.all { it in sectionWords || it in SECTION_QUALIFIERS }) return true
+        }
         val words = lower.split(' ', '\t', '·', '|').filter { it.isNotBlank() }
         if (words.isEmpty() || words.size > 3) return false
-        return words.all { isSectionWord(it) }
+        return words.all { isSectionWord(it) } ||
+            (words.size <= 3 && words.any { it in LATIN_SECTIONS } && words.all { it in LATIN_SECTIONS || it in SECTION_QUALIFIERS })
     }
 
     /**
@@ -1279,7 +1425,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (top.isEmpty()) return "" to emptySet()
         // A first line that already carries a price is a dish, not a title:
         // it stays on the menu, and its name is the name of the place.
-        if (top.first().value.price.isNotEmpty()) {
+        if (top.first().value.price.isNotEmpty() || top.first().value.kind == "heading") {
             return top.first().value.name to emptySet()
         }
         // The name of the place is printed in the biggest type of the page:
@@ -1299,6 +1445,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return when {
             text.any { it in 'ぁ'..'ゖ' || it in 'ゝ'..'ゟ' } -> "ja"
             text.any { it in '가'..'힯' } -> "ko"
+            text.any { it.code in 0x0E00..0x0E7F } -> "th"
             text.any { it in '一'..'鿿' } -> "zh"
             else -> latinLanguage(page)
         }
@@ -1521,28 +1668,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
     private fun isLatin(lang: String) = lang !in setOf("ja", "ko", "zh", "th", "ar", "he", "ru", "el")
 
     /**
-     * On-device translation of the dish names (ML Kit Translate). Best effort.
-     *
-     * The translation model may have to be downloaded first, and that can take
-     * a minute. The menu is worth more than the translation: the names that
-     * are printed are shown right away, and the translation follows when the
-     * model is there.
-     */
-    private suspend fun translateAll(names: List<String>, lang: String): Map<String, String> {
-        val out = HashMap<String, String>()
-        val todo = names.filter { it.isNotBlank() }.distinct().take(MAX_TRANSLATIONS)
-        if (todo.isEmpty()) return out
-        // The download keeps going in the background: the next scan finds the
-        // model ready.
-        val job = CoroutineScope(Dispatchers.Default).async {
-            runCatching { translator.translateAll(todo, lang, "en") }.getOrDefault(todo)
-        }
-        val translated = withTimeoutOrNull(TRANSLATE_WAIT_MS) { job.await() } ?: todo
-        todo.forEachIndexed { i, name -> out[name] = translated.getOrNull(i) ?: name }
-        return out
-    }
-
-    /**
      * The value of a price, as a number.
      *
      * A menu of the continent writes its prices with a comma: "6,50" is six
@@ -1567,9 +1692,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
     private companion object {
         const val MAX_TRANSLATIONS = 40
-
-        /** How long the menu waits for its translation, in milliseconds. */
-        const val TRANSLATE_WAIT_MS = 6000L
 
         /** How far a name and its price may sit apart, in pixels. */
         const val MAX_PRICE_GAP_PX = 46
@@ -1624,6 +1746,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             """\p{Sc}\s?\d{1,5}(?:[.,]\d{1,2})?(?!\d)""" +
                 """|\d{1,5}(?:[.,]\d{1,2})?\s?\p{Sc}(?!\d)""" +
                 """|\d{1,5}(?:[.,]\d{1,2})?\s?(?:EGP|USD|EUR|GBP|Rs|KRW|JPY|CNY|RMB|RUB|PLN|INR|THB|AED)\b""" +
+                """|\d{1,5}(?:[.,]\d{1,2})?\s?[元圆圓]""" +
                 """|(?:[MLS]\s*)?[Yy]\s?\d{3}(?=\d{3,})""" +
                 """|(?:[MLS]\s*)?[Yy]\s?\d{1,5}(?!\d)""" +
                 """|(?:[MLS]\s*)?[Vv]\s?\d{1,5}(?!\d)"""
@@ -1660,14 +1783,14 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
         /** Printed words that are never a dish and never a section title. */
         val NOISE = setOf(
-            "time", "hours", "open", "closed", "note", "notes", "tax", "service", "total",
+            "time", "hours", "open", "closed", "daily", "call", "note", "notes", "tax", "service", "total",
             "price", "prices", "tel", "phone", "address", "welcome", "thanks", "cash",
             "allergy", "allergens", "vegetarian", "vegan", "halal",
             "limited", "limited time", "sizes", "size", "bowls",
             // The OCR read the bracket of "[can be changed]" as a letter.
             "lcan", "ican", "lall",
             // What a printed menu template fills in: the placeholders.
-            "ingredient", "ingredients", "minimum", "maximum", "logo", "your",
+            "ingredient", "ingredients", "minimum", "maximum", "logo", "your", "aperto", "aperte",
             "person", "people", "per", "template", "templates",
         )
 
@@ -1855,10 +1978,10 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             "rice", "noodles", "seafood", "meat", "wine", "beer", "tea", "coffee", "water",
             "entrante", "entrantes", "entrada", "entradas", "primero", "primeros", "segundo",
             "segundos", "postre", "postres", "bebida", "bebidas",
-            "entree", "entrees", "plat", "plats", "boisson", "boissons",
+            "entree", "entrees", "plat", "plats", "boisson", "boissons", "fromage", "fromages",
             "antipasto", "antipasti", "primo", "primi", "secondo", "secondi", "dolce", "dolci",
             "bevanda", "bevande", "vorspeise", "vorspeisen", "hauptgericht",
-            "hauptgerichte", "beilage", "beilagen", "getrank", "getranke",
+            "hauptgerichte", "beilage", "beilagen", "getrank", "getranke", "primi piatti",
         )
 
         /** Words that make a section title: "Side orders", "Soup of the day". */

@@ -173,7 +173,7 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
     setAsk(false);
     console.log("[scan] requesting camera access...");
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } } });
       console.log("[scan] camera stream obtained:", s.getVideoTracks().length, "tracks");
       stream.current = s;
       if (video.current) { 

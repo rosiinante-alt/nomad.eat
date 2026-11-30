@@ -89,6 +89,10 @@
         pending.resolve(e.result);
         break;
       }
+      case "scan-progress": {
+        if (window.__nomadScanProgress) window.__nomadScanProgress(e.stage || "reading");
+        break;
+      }
       case "demo-start":
       case "demo-segment":
       case "demo-end":
@@ -245,10 +249,14 @@
     const ack = JSON.parse(call("scan", base64, kind || "camera") || "{}");
     console.log("[nomad] scan ack:", ack);
     if (!ack.id) throw new Error("Could not read that menu — try better light and a straighter shot.");
+    const maxWaitMs = 90000;
     const res = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        if (pendingScans.delete(ack.id)) reject(new Error("That scan took too long — try again in better light."));
-      }, 460000);
+        if (pendingScans.delete(ack.id)) {
+          call("cancelScan", ack.id);
+          reject(new Error("Menu reading timed out. Check your connection and try again."));
+        }
+      }, maxWaitMs);
       pendingScans.set(ack.id, {
         resolve: (r) => { clearTimeout(timer); resolve(r); },
         reject: (m) => { clearTimeout(timer); reject(m); },
