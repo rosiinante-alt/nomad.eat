@@ -34,7 +34,15 @@
         currentUtterance = null;
         if (!u) break;
         if (e.t === "tts-end") u.onend && u.onend();
-        else u.onerror && u.onerror({ error: "synthesis-failed", utterance: u });
+        else u.onerror && u.onerror({
+          error: e.reason === "no-voice" ? "voice-unavailable" : e.reason === "engine" ? "engine-unavailable" : "synthesis-failed",
+          reason: e.reason,
+          utterance: u,
+        });
+        break;
+      }
+      case "pack": {
+        if (window.__nomadSetPack && e.lang) window.__nomadSetPack(e.lang, e.status === "ready");
         break;
       }
       case "stt-partial":
@@ -140,7 +148,7 @@
       if (u.volume === 0) { setTimeout(() => u.onend && u.onend(), 30); return; } // gesture-unlock utterance
       synth.cancel();
       currentUtterance = u;
-      call("speak", u.text, u.lang || "", u.rate || 1, u.pitch || 1);
+      call("speak", u.text, u.lang || "", u.rate || 1, u.pitch || 1, (u.voice && u.voice.name) || "");
     },
   };
 

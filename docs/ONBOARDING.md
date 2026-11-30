@@ -18,10 +18,15 @@ it. **Replace every "Nomayd" with the `nomad.eat` serif lockup**
   this rule — keep it, it reads as the fold of a menu).
 - Inner pages = small lockup top-left (it replaces the current `Nomayd` on
   Journal).
-- App icon = the final **gold n/fork monogram on pine** supplied at
-  `assets/brand/nomad-eat-monogram-final.png`; the flat adaptive-icon vector is
-  `app/src/main/res/drawable/ic_launcher_foreground.xml`. The detailed
-  plate-fork seal is now a secondary editorial illustration only.
+- App icon = the final **gold n/fork monogram on pine**. The master vector is
+  `assets/brand/nomad-eat-icon.svg` (pine `#1E3B2A` ground, gold `#C9A15E`
+  mark); the textured artwork it was drawn from is
+  `assets/brand/nomad-eat-monogram-final.png`. Every launcher, favicon and
+  store surface is generated from that one vector — the Android adaptive-icon
+  layers live in `app/src/main/res/drawable/ic_launcher_foreground.xml` (plus
+  `_round` and `_monochrome` variants) and the web/PWA icons in
+  `lovable-ui/public/icon*.png`. The detailed plate-fork seal is now a
+  secondary editorial illustration only.
 - **Foil animation**: on first cover appearance, the gold plate-dot gets a
   one-time specular sweep (a 2s shine across the foil) — the "gold stamping"
   moment. Never again after first install.

@@ -23,12 +23,27 @@ The fix isn't another respelling — it's making the two halves of the word
 
 ### Final identity decision
 
-The final mark is the **gold n/fork monogram on pine** supplied in
-`assets/brand/nomad-eat-monogram-final.png`. It is now the primary app identity.
-Use the detailed generated artwork for large editorial surfaces; use the flat
-vector launcher version in `app/src/main/res/drawable/ic_launcher_foreground.xml`
-for Android adaptive icons. The crossed fork/knife compass remains an
-exploratory/secondary mark only and should not replace the final monogram.
+The final mark is the **gold n/fork monogram on pine**. It is now the primary
+app identity and the source of every icon surface in the repo.
+
+One vector is the single source of truth: `assets/brand/nomad-eat-icon.svg`
+(pine `#1E3B2A` ground, gold `#C9A15E` mark). Everything else is generated
+from it:
+
+| Surface | File |
+|---|---|
+| Master vector | `assets/brand/nomad-eat-icon.svg` |
+| Mark only (no ground) | `assets/brand/nomad-eat-monogram.svg` |
+| Textured artwork | `assets/brand/nomad-eat-monogram-final.png` |
+| README badge | `assets/icon.svg` |
+| Android adaptive foreground / round / monochrome | `app/src/main/res/drawable/ic_launcher_foreground*.xml`, `ic_launcher_monochrome.xml` |
+| Android adaptive shells | `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`, `mipmap-anydpi-v33/ic_launcher*.xml` |
+| Android legacy PNGs | `app/src/main/res/mipmap-*/ic_launcher*.png` |
+| Web favicon + PWA | `lovable-ui/public/favicon.ico`, `lovable-ui/public/icon*.png`, `lovable-ui/public/icon.svg` |
+| Play Store listing | `assets/brand/nomad-eat-play-icon-512.png` |
+
+The crossed fork/knife compass remains an exploratory/secondary mark only and
+should not replace the final monogram.
 
 | Name | Word math | SEO / search-ownability | Domain check |
 |---|---|---|---|
