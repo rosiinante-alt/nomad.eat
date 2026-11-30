@@ -43,6 +43,7 @@ fun HomeScreen(
     languageHint: String,
     onLanguageHint: (String) -> Unit,
     onScan: () -> Unit,
+    onGalleryImport: () -> Unit,
     onDemo: () -> Unit,
     onOpen: (MenuRecord) -> Unit,
     onDownloadModel: () -> Unit
@@ -78,6 +79,12 @@ fun HomeScreen(
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(56.dp)
         ) { Text("Scan a menu") }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onGalleryImport,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Import from gallery (test OCR)") }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(
             onClick = onDemo,

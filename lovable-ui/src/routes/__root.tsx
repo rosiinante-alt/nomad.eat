@@ -129,9 +129,25 @@ function RootComponent() {
     // Wire up the native bridge event listener.
     // Android's NomadBridge.push() calls window.nomadEvent({t:"...", ...}) to report
     // TTS results, model downloads, and other asynchronous completions.
+    //
+    // The native shim already installs a router on window.nomadEvent before any
+    // page script runs: it is the shim that resolves pending scans and the
+    // onboarding demo. Assigning over it here would silently break both — the
+    // page would sit on "Reading dishes…" forever and the karaoke highlight
+    // would never fire. So we keep the shim's router and add ours on top.
+    const previous = (window as unknown as { nomadEvent?: (e: unknown) => void }).nomadEvent;
+
     const nomadEvent = (event: { t: string; id?: string; reason?: string; [key: string]: unknown }) => {
       console.log("[nomadEvent]", event);
-      
+
+      // Let the native shim's router handle the event first (scan results,
+      // demo segments, model and pack status). It must not be swallowed.
+      try {
+        previous?.(event);
+      } catch (e) {
+        console.warn("[nomadEvent] native router failed", e);
+      }
+
       // Dispatch a custom event so listeners (e.g., speakSample) can react to per-utterance results.
       if (event.t === "tts-end" || event.t === "tts-error") {
         window.dispatchEvent(
@@ -144,13 +160,11 @@ function RootComponent() {
           })
         );
       }
-      
-      // TODO: dispatch to appropriate handlers for model-*, pack-*, etc.
-      // (e.g., clear loading spinners on model-ready, update pack status).
     };
     (window as unknown as { nomadEvent?: typeof nomadEvent }).nomadEvent = nomadEvent;
     return () => {
-      (window as unknown as { nomadEvent?: unknown }).nomadEvent = undefined;
+      // Hand the router back to the shim rather than leaving a hole.
+      (window as unknown as { nomadEvent?: unknown }).nomadEvent = previous;
     };
   }, []);
 

@@ -11,21 +11,33 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "eat.nomad"   // brand nomad.eat reversed; namespace stays eat.nomad.app (imports unchanged)
-        applicationIdSuffix = ".debug"
+        applicationId = "com.nomadeat"   // simplified package name for Samsung TTS compatibility
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("/Users/rosinante/.android/nomad_release.keystore")
+            storePassword = "nomad_release"
+            keyAlias = "nomad_release"
+            keyPassword = "nomad_release"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

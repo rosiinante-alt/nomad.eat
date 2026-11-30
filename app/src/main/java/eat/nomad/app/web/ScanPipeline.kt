@@ -123,6 +123,7 @@ class ScanPipeline(private val context: Context) {
 
     /** Runs the full pipeline. Throws with a user-readable message on failure. */
     suspend fun scan(jpegBytes: ByteArray): ScanOk {
+        android.util.Log.d("NomadScan", "scan() received ${jpegBytes.size} bytes")
         val id = "scan-" + SimpleDateFormat("MMdd-HHmmss", Locale.US).format(Date())
         val dir = File(context.filesDir, "scans").apply { mkdirs() }
 
@@ -130,6 +131,7 @@ class ScanPipeline(private val context: Context) {
             ?: throw ScanException("That photo could not be read — try again.")
         val w = bitmap.width
         val h = bitmap.height
+        android.util.Log.d("NomadScan", "decoded bitmap: ${w}x${h} pixels")
 
         // Keep the photo for the journal; the frontend loads it from /scans/<id>.jpg.
         File(dir, "$id.jpg").outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }

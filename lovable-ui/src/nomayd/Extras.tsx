@@ -171,30 +171,56 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
   useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
   const start = async () => {
     setAsk(false);
+    console.log("[scan] requesting camera access...");
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      console.log("[scan] camera stream obtained:", s.getVideoTracks().length, "tracks");
       stream.current = s;
-      if (video.current) { video.current.srcObject = s; await video.current.play(); }
+      if (video.current) { 
+        video.current.srcObject = s; 
+        await video.current.play(); 
+        console.log("[scan] video element playing, dimensions:", video.current.videoWidth, "x", video.current.videoHeight);
+      }
       setState("live");
-    } catch { setState("denied"); haptic([30, 40, 30]); }
+    } catch (err) { 
+      console.error("[scan] camera access failed:", err);
+      setState("denied"); 
+      haptic([30, 40, 30]); 
+    }
   };
   /** Real decode on device (native hook); browsers keep the demo fallback. */
   const decode = () => {
     feel.done(); setState("decoding"); setProblem("");
+    console.log("[scan] decode triggered, photo:", !!photo, "video:", video.current ? `${video.current.videoWidth}x${video.current.videoHeight}` : "null");
     const hook = (window as unknown as { __nomadDecode?: (src: { kind: "camera" | "gallery"; dataUrl: string | null }) => Promise<string | null> }).__nomadDecode;
-    if (!hook || !onScanned) { window.setTimeout(onDemo, 1800); return; }
+    if (!hook || !onScanned) { 
+      console.log("[scan] no native hook, using demo fallback");
+      window.setTimeout(onDemo, 1800); 
+      return; 
+    }
     let dataUrl: string | null = null;
-    if (photo) dataUrl = photo;
-    else if (video.current && video.current.videoWidth > 0) {
+    if (photo) {
+      dataUrl = photo;
+      console.log("[scan] using gallery photo, size:", photo.length);
+    } else if (video.current && video.current.videoWidth > 0) {
       const c = document.createElement("canvas");
       c.width = video.current.videoWidth;
       c.height = video.current.videoHeight;
       c.getContext("2d")!.drawImage(video.current, 0, 0);
       dataUrl = c.toDataURL("image/jpeg", 0.92);
+      console.log("[scan] captured from video, canvas:", c.width, "x", c.height, "dataUrl length:", dataUrl.length);
+    } else {
+      console.error("[scan] no valid source! video dimensions:", video.current?.videoWidth, "x", video.current?.videoHeight);
     }
     hook({ kind: photo ? "gallery" : "camera", dataUrl })
-      .then((id) => { if (id) { onScanned(id); return; } setState("idle"); haptic([30, 40, 30]); })
+      .then((id) => { 
+        console.log("[scan] decode result:", id);
+        if (id) { onScanned(id); return; } 
+        setState("idle"); 
+        haptic([30, 40, 30]); 
+      })
       .catch((e) => {
+        console.error("[scan] decode error:", e);
         setState("idle");
         setProblem(e?.message || "Could not read that menu — try a straighter, closer shot.");
         haptic([30, 40, 30]);
@@ -237,7 +263,23 @@ export function ScanScreen({ onBack, onDemo, onScanned }: { onBack: () => void; 
       <div className="grid grid-cols-[1fr_auto_1fr] items-center px-8 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-5">
         <label className="grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-card shadow-sm" aria-label="Pick from gallery">
           <ImageUp className="h-5 w-5" />
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPhoto(URL.createObjectURL(f)); feel.select(); } }} />
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => { 
+             const f = e.target.files?.[0]; 
+             if (f) {
+               console.log("[scan] file selected:", f.name, "size:", f.size, "type:", f.type);
+               const reader = new FileReader();
+               reader.onload = (evt) => {
+                 const dataUrl = evt.target?.result as string;
+                 console.log("[scan] gallery file loaded, dataUrl length:", dataUrl.length, "first 100 chars:", dataUrl.substring(0, 100));
+                 setPhoto(dataUrl);
+                 feel.select();
+               };
+               reader.onerror = () => console.error("[scan] FileReader error");
+               reader.readAsDataURL(f);
+             } else {
+               console.warn("[scan] no file selected");
+             }
+           }} />
         </label>
         <button aria-label="Capture menu" onClick={state === "live" || photo ? decode : () => setAsk(true)} className="grid h-20 w-20 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft ring-[8px] ring-card active:scale-95 transition"><Camera className="h-7 w-7" /></button>
         <button onClick={() => { feel.tap(); onDemo(); }} className="justify-self-end text-sm font-semibold">Try demo</button>

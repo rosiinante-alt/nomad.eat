@@ -253,6 +253,30 @@
   background: linear-gradient(100deg, oklch(0.93 0.02 80) 0%, oklch(0.985 0.012 85) 6%, oklch(0.975 0.014 82) 94%, oklch(0.92 0.02 78) 100%);
 }
 
+/*
+ * Swiping the onboarding folio turns the page.
+ *
+ * touch-action is not an inherited property, so setting it on the folio alone
+ * does nothing for the scrollable panes inside it: they keep the default
+ * "auto", which lets the browser claim a horizontal drag and cancel the
+ * pointer events the page turn is reading. Letting every descendant pan
+ * vertically only — and never horizontally — hands the horizontal gesture
+ * back to the page, so a swipe anywhere on the paper turns the page.
+ */
+[data-folio],
+[data-folio] * {
+  touch-action: pan-y;
+}
+
+/*
+ * The demo card and the language chips own their own horizontal gestures
+ * (swiping them changes the spoken language), so they opt back into native
+ * horizontal panning for that gesture alone.
+ */
+[data-no-swipe] {
+  touch-action: auto;
+}
+
 :root {
   --brand-pine: #1E3B2A;
   --brand-gold: #C9A15E;

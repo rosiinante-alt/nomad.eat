@@ -108,13 +108,18 @@ class NomadBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun scan(dataUrl: String, kind: String): String {
         val id = "scan-${System.nanoTime()}"
+        android.util.Log.d(TAG, "scan() called: id=$id kind=$kind dataUrl.length=${dataUrl.length}")
         val base64 = dataUrl.substringAfter("base64,", dataUrl)
+        android.util.Log.d(TAG, "scan() base64 extracted, length=${base64.length}")
         Graph.appScope.launch {
             val payload = try {
                 val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                android.util.Log.d(TAG, "scan() decoded ${bytes.size} bytes, calling pipeline.scan()")
                 val result = withTimeout(SCAN_TIMEOUT_MS) { pipeline.scan(bytes) }
+                android.util.Log.d(TAG, "scan() pipeline returned: ok=${result.ok}")
                 json.encodeToString(result)
             } catch (e: ScanException) {
+                android.util.Log.e(TAG, "scan() ScanException: ${e.message}", e)
                 json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
             } catch (e: Exception) {
                 android.util.Log.e(TAG, "scan failed", e)
@@ -207,6 +212,86 @@ class NomadBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun stopSpeak() {
+        activity.runOnUiThread {
+            runCatching { speaker?.stop() }
+        }
+    }
+
+    private var onboardingJob: Job? = null
+
+    /**
+     * Speaks onboarding demo segments sequentially: each segment is spoken,
+     * then a "demo-segment" event fires so the UI can highlight and advance.
+     * Returns immediately; the page gets "demo-start" when the first segment
+     * begins, "demo-segment" after each completes, and "demo-end" when done.
+     */
+    @JavascriptInterface
+    fun playOnboardingDemo(segmentsJson: String): String {
+        android.util.Log.d("NomadBridge", "playOnboardingDemo() called with: $segmentsJson")
+        onboardingJob?.cancel()
+        val id = "demo-${System.nanoTime()}"
+        
+        val segments = try {
+            json.decodeFromString<List<DemoSegment>>(segmentsJson)
+        } catch (e: Exception) {
+            android.util.Log.e("NomadBridge", "Failed to parse segments", e)
+            push("demo-error", "\"id\":\"$id\",\"reason\":\"parse\"")
+            return id
+        }
+        
+        if (segments.isEmpty()) {
+            push("demo-end", "\"id\":\"$id\"")
+            return id
+        }
+
+        onboardingJob = Graph.appScope.launch {
+            try {
+                push("demo-start", "\"id\":\"$id\",\"count\":${segments.size}")
+                val engine = resolveSpeaker()
+                if (engine == null) {
+                    android.util.Log.e("NomadBridge", "No TTS engine for onboarding demo")
+                    push("demo-error", "\"id\":\"$id\",\"reason\":\"engine\"")
+                    return@launch
+                }
+
+                for ((index, seg) in segments.withIndex()) {
+                    try {
+                        android.util.Log.d("NomadBridge", "Playing segment $index: ${seg.local.take(50)}")
+                        val lang = seg.lang.ifBlank { "en" }
+                        val ok = try {
+                            engine.speak(seg.local, lang, rate = 1.0f, voiceName = "")
+                        } catch (e: Exception) {
+                            android.util.Log.e("NomadBridge", "Exception speaking segment $index", e)
+                            false
+                        }
+
+                        if (ok) {
+                            android.util.Log.d("NomadBridge", "Segment $index played successfully")
+                            push("demo-segment", "\"id\":\"$id\",\"index\":$index")
+                        } else {
+                            android.util.Log.e("NomadBridge", "Segment $index failed to play")
+                            push("demo-error", "\"id\":\"$id\",\"reason\":\"play\",\"index\":$index")
+                            break
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("NomadBridge", "Exception in demo loop at segment $index", e)
+                        push("demo-error", "\"id\":\"$id\",\"reason\":\"exception\",\"index\":$index")
+                        break
+                    }
+                }
+                push("demo-end", "\"id\":\"$id\"")
+            } catch (e: Exception) {
+                android.util.Log.e("NomadBridge", "Unexpected exception in playOnboardingDemo", e)
+                push("demo-error", "\"id\":\"$id\",\"reason\":\"unexpected\"")
+            }
+        }
+        return id
+    }
+
+    @JavascriptInterface
+    fun stopOnboardingDemo() {
+        onboardingJob?.cancel()
+        onboardingJob = null
         activity.runOnUiThread {
             runCatching { speaker?.stop() }
         }
@@ -413,6 +498,9 @@ class NomadBridge(private val activity: MainActivity) {
 
     @Serializable
     private data class VoiceJson(val name: String, val lang: String, val localService: Boolean)
+
+    @Serializable
+    private data class DemoSegment(val local: String, val lang: String)
 
     private companion object {
         const val TAG = "NomadBridge"
