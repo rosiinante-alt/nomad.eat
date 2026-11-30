@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "eat.nomad.app"
+    namespace = "eat.nomad.nomadddd"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.nomadeat"
+        applicationId = "com.nomadeat.nomadddd"
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.2"
+        versionCode = 1
+        versionName = "0.0.1"
     }
 
     buildTypes {
@@ -83,6 +83,9 @@ dependencies {
 
     // Offline OCR (Latin + CJK) and offline phrase translation
     implementation(libs.camerax.core)
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.text.recognition.japanese)
     implementation(libs.mlkit.text.recognition.korean)

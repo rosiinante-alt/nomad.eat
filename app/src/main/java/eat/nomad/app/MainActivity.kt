@@ -24,9 +24,9 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import eat.nomad.app.visual.OverlayView
 import eat.nomad.app.web.NomadAssetHandler
 import eat.nomad.app.web.NomadBridge
+import eat.nomad.nomadddd.BuildConfig
 
 /**
  * The app shell: a WebView hosting the Lovable frontend, byte-for-byte, with
@@ -37,7 +37,6 @@ import eat.nomad.app.web.NomadBridge
 class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
-    private lateinit var overlayView: OverlayView
     private lateinit var bridge: NomadBridge
 
     private var pendingCameraGrant: PermissionRequest? = null
@@ -175,15 +174,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        overlayView = OverlayView(this)
-        overlayView.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-
         val frameLayout = FrameLayout(this)
         frameLayout.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         frameLayout.addView(webView)
-        frameLayout.addView(overlayView)
 
-        bridge.attach(webView, overlayView)
+        bridge.attach(webView)
         webView.addJavascriptInterface(bridge, "Nomad")
 
         // Acquire a wakelock to prevent Samsung FrecessHandler from freezing the app

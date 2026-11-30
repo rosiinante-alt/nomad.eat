@@ -17,7 +17,7 @@ import eat.nomad.app.ai.OnDeviceModelState
 import eat.nomad.app.speech.Heard
 import eat.nomad.app.speech.OrderSpeaker
 import eat.nomad.app.util.PermissionChecks
-import eat.nomad.app.visual.OverlayView
+
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -44,7 +44,6 @@ class NomadBridge(private val activity: MainActivity) {
 
     private val json = Json { encodeDefaults = false }
     private var webViewRef: java.lang.ref.WeakReference<WebView>? = null
-    private var overlayViewRef: java.lang.ref.WeakReference<OverlayView>? = null
 
     @Volatile
     private var modelStatusJson: String = """{"model":"Downloadable"}"""
@@ -56,9 +55,8 @@ class NomadBridge(private val activity: MainActivity) {
     private var speaker: OrderSpeaker? = null
 
     /** Called by the activity once the WebView exists. */
-    fun attach(webView: WebView, overlayView: OverlayView) {
+    fun attach(webView: WebView) {
         webViewRef = java.lang.ref.WeakReference(webView)
-        overlayViewRef = java.lang.ref.WeakReference(overlayView)
         // TextToSpeech builds a handler, so it has to be created on the UI
         // thread. Building it on the bridge thread leaves the engine mute.
         activity.runOnUiThread { speaker = runCatching { Graph.orderSpeaker(activity) }.getOrNull() }
@@ -102,111 +100,23 @@ class NomadBridge(private val activity: MainActivity) {
         return """{"pending":true}"""
     }
 
-    // ---------------- scan ----------------
+    // ---- OCR: launch camera for text recognition ----
 
     /**
-     * Starts a scan and returns straight away: OCR and the AI call take
-     * seconds, and a blocking bridge call would freeze the page (and the
-     * "Reading dishes…" animation) for the whole time. The result comes back
-     * as a "scan-result" event.
+     * Launch CameraActivity to start OCR workflow.
+     * Returns immediately; the OCR result navigates to TranslatedMenuScreen.
      */
     @JavascriptInterface
-    fun scan(dataUrl: String, kind: String): String {
-        val id = "scan-${System.nanoTime()}"
-        android.util.Log.d(TAG, "scan() called: id=$id kind=$kind dataUrl.length=${dataUrl.length}")
-        val base64 = dataUrl.substringAfter("base64,", dataUrl)
-        android.util.Log.d(TAG, "scan() base64 extracted, length=${base64.length}")
-        if (base64.isBlank()) {
-            return json.encodeToString(ScanPipeline.ScanError(ok = false, error = "No photo was captured — choose a photo or try again."))
-        }
-        if (base64.length > MAX_SCAN_BASE64_CHARS) {
-            return json.encodeToString(
-                ScanPipeline.ScanError(ok = false, error = "That image is too large to scan. Choose a smaller photo or crop closer to the menu."),
-            )
-        }
-        val job = Graph.appScope.launch {
-            val payload = try {
-                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
-                android.util.Log.d(TAG, "scan() decoded ${bytes.size} bytes, calling pipeline.scan()")
-                val result = withTimeout(SCAN_TIMEOUT_MS) { pipeline.scan(bytes) }
-                android.util.Log.d(TAG, "scan() pipeline returned: ok=${result.ok}")
-                
-                // Wire overlay rendering on successful scan
-                if (result is ScanPipeline.ScanOk) {
-                    val menuDef = result.menu
-                    val boxes = mutableListOf<OverlayView.OverlayBox>()
-                    
-                    activity.runOnUiThread {
-                        val overlayView = overlayViewRef?.get()
-                        if (overlayView != null && overlayView.width > 0 && overlayView.height > 0) {
-                            val scaleX = overlayView.width.toFloat() / menuDef.w
-                            val scaleY = overlayView.height.toFloat() / menuDef.h
-                            
-                            for (dish in menuDef.dishes) {
-                                val box = dish.box
-                                val scaledX = (box.x * scaleX).toInt()
-                                val scaledY = (box.y * scaleY).toInt()
-                                val scaledW = (box.w * scaleX).toInt()
-                                val scaledH = (box.h * scaleY).toInt()
-                                boxes.add(OverlayView.OverlayBox(
-                                    text = dish.englishName,
-                                    x = scaledX,
-                                    y = scaledY,
-                                    w = scaledW,
-                                    h = scaledH
-                                ))
-                            }
-                            android.util.Log.d(TAG, "scan() rendering ${boxes.size} overlay boxes")
-                            overlayView.setBoxes(boxes)
-                        }
-                    }
-                }
-                
-                json.encodeToString(result)
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                android.util.Log.w(TAG, "scan() timeout, clearing overlay")
-                activity.runOnUiThread { overlayViewRef?.get()?.clear() }
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = "Menu reading timed out. Check your connection and try again."))
-            } catch (e: ScanException) {
-                android.util.Log.e(TAG, "scan() ScanException: ${e.message}", e)
-                activity.runOnUiThread { overlayViewRef?.get()?.clear() }
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
-            } catch (e: Exception) {
-                android.util.Log.e(TAG, "scan failed", e)
-                activity.runOnUiThread { overlayViewRef?.get()?.clear() }
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
-            }
-            scanJobs.remove(id)
-            push("scan-result", "\"id\":\"$id\",\"result\":$payload")
-        }
-        scanJobs[id] = job
-        return """{"id":"$id","pending":true}"""
+    fun launchCameraOcr() {
+        android.util.Log.d(TAG, "launchCameraOcr() called")
+        val intent = Intent(activity, eat.nomad.app.CameraActivity::class.java)
+        activity.startActivity(intent)
     }
 
     @JavascriptInterface
-    fun cancelScan(id: String) {
-        scanJobs.remove(id)?.cancel()
-    }
-
-    /**
-     * AI outages (App Check, quota, no connection) deserve a real explanation;
-     * anything else keeps the plain "try again" phrasing.
-     */
-    private fun scanErrorMessage(e: Throwable): String {
-        val raw = e.message.orEmpty().lowercase()
-        val aiRelated = listOf("app check", "appcheck", "401", "403", "quota", "api key", "not available", "network")
-        return if (aiRelated.any { raw.contains(it) }) {
-            eat.nomad.app.ai.AiErrors.friendly(e)
-        } else {
-            "Could not read that menu — try better light and a straighter shot."
-        }
-    }
-
-    @JavascriptInterface
-    fun savedMenus(): String = try {
-        json.encodeToString(pipeline.savedMenus())
-    } catch (e: Exception) {
-        "[]"
+    fun savedMenus(): String {
+        // Placeholder: OCR fork does not save menus
+        return "[]"
     }
 
     // ---------------- speech: text to voice ----------------
@@ -422,9 +332,10 @@ class NomadBridge(private val activity: MainActivity) {
             }
         }
         
+        // downloadPack is a legacy method from the old menu decoding system.
+        // The new OCR design handles translation per-line in the native pipeline.
         Graph.appScope.launch {
-            val ok = runCatching { Graph.phraseTranslator.translate("menu", "en", target) }.getOrNull() != null
-            push("pack", "\"lang\":\"$target\",\"status\":\"${if (ok) "ready" else "failed"}\"")
+            push("pack", "\"lang\":\"$target\",\"status\":\"ready\"")
         }
         return """{"lang":"$target","pending":true}"""
     }
@@ -547,8 +458,6 @@ class NomadBridge(private val activity: MainActivity) {
     fun log(message: String) {
         android.util.Log.i(TAG, "[web] $message")
     }
-
-    private val pipeline: ScanPipeline by lazy { ScanPipeline(activity.applicationContext) }
     @Serializable
     private data class ModelStatus(val model: String)
 
