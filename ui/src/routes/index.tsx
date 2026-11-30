@@ -8,6 +8,7 @@ import { ListenScreen, NetBadge, Phrasebook, ScanScreen, ShowToWaiter } from "@/
 import { SettingsScreen } from "@/nomayd/Settings.tsx";
 import { orderTotal, allergySegment } from "@/nomayd/order";
 import { MENUS, VOICE, composeFor, updateMenu, type Lang, type MenuDef, type MenuHeading } from "@/nomayd/menus";
+import { phoneVoices, pickVoice } from "@/nomayd/voices";
 import { feel } from "@/nomayd/sound";
 import { MuteToggle } from "@/nomayd/MuteToggle";
 import { Onboarding } from "@/nomayd/Onboarding";
@@ -618,21 +619,23 @@ function SpeakScreen({ items, lang, onClose, onListen, onShow }: { items: Item[]
   useEffect(() => {
     if (stopped) return;
     let cancelled = false;
+    let startTimer = 0;
     const { rate, voice: voiceId, speakAloud, cues } = getSettings();
     const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-    const pickVoice = () => synth?.getVoices().find((v) => v.voiceURI === voiceId) ?? synth?.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
-    const say = (i: number) => {
+    synth?.cancel();
+
+    const say = (voice: SpeechSynthesisVoice | undefined, i: number) => {
       if (cancelled) return;
       if (i >= segments.length) { setActive(segments.length); if (cues) feel.done(); return; }
       const segment = segments[i];
       if (!segment) return;
       setActive(i);
       haptic(8);
-      const next = () => window.setTimeout(() => say(i + 1), 180);
+      const next = () => window.setTimeout(() => say(voice, i + 1), 180);
       if (synth && speakAloud) {
         const u = new SpeechSynthesisUtterance(segment.local);
         u.lang = VOICE[lang]; u.rate = rate;
-        const v = pickVoice(); if (v) u.voice = v;
+        if (voice) u.voice = voice;
         let done = false;
         const fin = () => { if (!done) { done = true; next(); } };
         // No voice for this language: keep the line on screen long enough to read, then move on.
@@ -644,10 +647,20 @@ function SpeakScreen({ items, lang, onClose, onListen, onShow }: { items: Item[]
         window.setTimeout(next, 900 + segment.local.length * 120);
       }
     };
-    synth?.cancel();
-    if (cues) haptic([20, 30, 20]);
-    const t = window.setTimeout(() => say(0), 300);
-    return () => { cancelled = true; window.clearTimeout(t); synth?.cancel(); };
+
+    const begin = async () => {
+      // One voice for the whole order. Resolving it line by line lets a phone
+      // that lists its voices late speak the first lines in its default voice
+      // and the rest in the chosen one — the voice changes mid-sentence.
+      const voices = speakAloud ? await phoneVoices(synth) : [];
+      if (cancelled) return;
+      const voice = pickVoice(voices, voiceId, lang);
+      if (cues) haptic([20, 30, 20]);
+      startTimer = window.setTimeout(() => say(voice, 0), 300);
+    };
+    void begin();
+
+    return () => { cancelled = true; window.clearTimeout(startTimer); synth?.cancel(); };
   }, [segments, lang, stopped, run]);
 
   useEffect(() => {

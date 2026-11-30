@@ -22,6 +22,26 @@ import { useOnline, useSettings } from "./settings";
 import { feel } from "./sound";
 import { DecodeRitual } from "./Decoding";
 
+/** Remembers that a permission was granted, so its reason sheet shows once. */
+const CAMERA_OK = "nomayd-consent-camera";
+const MIC_OK = "nomayd-consent-mic";
+
+function allowed(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function remember(key: string) {
+  try {
+    localStorage.setItem(key, "1");
+  } catch {
+    /* storage full — the sheet simply shows again */
+  }
+}
+
 /** Persistent ✈ On-device / ☁ Cloud indicator. */
 export function NetBadge({ className = "" }: { className?: string }) {
   const c = useConnection();
@@ -398,7 +418,9 @@ export function ScanScreen({
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const native = useRef(false);
-  const [ask, setAsk] = useState(true);
+  // Once the camera has been allowed it keeps working for the life of the
+  // install: the reason sheet is a first-run step, not a gate on every scan.
+  const [ask, setAsk] = useState(() => !allowed(CAMERA_OK));
   const [state, setState] = useState<"idle" | "live" | "denied" | "decoding">("idle");
   const [stage, setStage] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
@@ -420,6 +442,7 @@ export function ScanScreen({
       const s = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } },
       });
+      remember(CAMERA_OK);
       stream.current = s;
       if (video.current) {
         video.current.srcObject = s;
@@ -427,10 +450,17 @@ export function ScanScreen({
       }
       setState("live");
     } catch {
+      // Still blocked: the sheet comes back next time so the traveller can retry.
+      setAsk(true);
       setState("denied");
       haptic([30, 40, 30]);
     }
   };
+  // Allowed before: open straight onto the live viewfinder.
+  useEffect(() => {
+    if (allowed(CAMERA_OK)) void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /** Hands the photo to the phone's on-device pipeline, or falls back to the demo. */
   const decode = () => {
     feel.done();
@@ -582,7 +612,11 @@ export function ScanScreen({
         </label>
         <button
           aria-label="Capture menu"
-          onClick={state === "live" || photo ? decode : () => setAsk(true)}
+          onClick={
+            state === "live" || photo
+              ? decode
+              : () => (allowed(CAMERA_OK) ? void start() : setAsk(true))
+          }
           className="grid h-20 w-20 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft ring-[8px] ring-card active:scale-95 transition"
         >
           <Camera className="h-7 w-7" />
@@ -708,7 +742,7 @@ export function ListenScreen({
   onShow: (t: string, s: string) => void;
 }) {
   const s = useSettings();
-  const [ask, setAsk] = useState(true);
+  const [ask, setAsk] = useState(() => !allowed(MIC_OK));
   const [phase, setPhase] = useState<"idle" | "listening" | "heard" | "failed">("idle");
   const [partial, setPartial] = useState("");
   const [typed, setTyped] = useState("");
@@ -718,6 +752,7 @@ export function ListenScreen({
 
   const listen = () => {
     setAsk(false);
+    remember(MIC_OK);
     setPartial("");
     setPhase("listening");
     haptic([10, 30, 10]);
@@ -762,6 +797,12 @@ export function ListenScreen({
       setPhase("failed");
     }
   };
+
+  // The mic was allowed before: this screen exists to listen, so it starts.
+  useEffect(() => {
+    if (allowed(MIC_OK)) listen();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">

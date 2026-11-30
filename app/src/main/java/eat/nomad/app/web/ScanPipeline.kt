@@ -27,6 +27,7 @@ import eat.nomad.app.translate.DishNameTranslator
 import eat.nomad.app.translate.TranslationQuality
 import eat.nomad.app.ocr.OcrLine
 import eat.nomad.app.ocr.OcrResult
+import eat.nomad.app.ocr.OcrWord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -40,6 +41,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -628,7 +631,84 @@ class ScanPipeline(private val context: Context) {
             Triple(script, result, (coverage + if (inScript) 0.5f else 0f) * 1_000_000.0 + result.text.length)
         }
         val best = scored.maxByOrNull { it.third }!!
-        return best.second.copy(script = best.first)
+        val chosen = best.second.copy(script = best.first)
+        // A dense Chinese menu is laid out as columns of short rows, and the
+        // recognizer sometimes takes each column of characters for vertical
+        // writing: one tall line per column, no dish left to read. A short
+        // horizontal slice of the page cannot hold a column, so the rows come
+        // back in reading order; slices are read with a one-row overlap.
+        if (chosen.script == "zh") {
+            reflowTallChinese(bitmap, chosen)?.let { return it }
+        }
+        return chosen
+    }
+
+    /**
+     * Re-reads a page the Chinese recognizer saw as vertical columns, slice by
+     * slice, and returns the rows it found — or null when the page was not
+     * read vertically (or the slices read no better).
+     */
+    private suspend fun reflowTallChinese(bitmap: Bitmap, result: OcrResult): OcrResult? {
+        val tall = result.lines.filter { it.box.height() > it.box.width() * 1.6f }
+        if (tall.size < 6 || tall.size * 2 < result.lines.size) return null
+        val pitches = tall.map { line ->
+            line.box.height().toFloat() / line.text.count { !it.isWhitespace() }.coerceAtLeast(1)
+        }
+        val pitch = pitches.sorted()[pitches.size / 2].coerceIn(18f, 200f)
+        val sliceHeight = (pitch * 5).roundToInt().coerceIn(160, 900)
+        val step = (pitch * 4).roundToInt().coerceAtLeast(2)
+
+        val rows = mutableListOf<OcrLine>()
+        var passes = 0
+        var top = 0
+        while (top < bitmap.height && passes < 16) {
+            val height = minOf(sliceHeight, bitmap.height - top)
+            if (height < pitch * 2) break
+            val slice = Bitmap.createBitmap(bitmap, 0, top, bitmap.width, height)
+            val read = runCatching { Graph.ocr.recognizeDetailed(slice, "zh") }.getOrNull()
+            if (slice !== bitmap) slice.recycle()
+            if (read != null) {
+                read.lines
+                    // A column read vertically can reach across the whole
+                    // slice: those lines hold no row, so they add nothing.
+                    .filter { it.box.width() >= it.box.height() * 0.6f }
+                    .forEach { line ->
+                        val box = Rect(line.box.left, line.box.top + top, line.box.right, line.box.bottom + top)
+                        val moved = OcrLine(
+                            line.text,
+                            box,
+                            line.words.map { word ->
+                                OcrWord(
+                                    word.text,
+                                    Rect(word.box.left, word.box.top + top, word.box.right, word.box.bottom + top),
+                                )
+                            },
+                        )
+                        // A row in the overlap is read by two slices: keep the
+                        // longer of the two reads.
+                        val same = rows.indexOfFirst { kept -> overlapShare(kept.box, box) > 0.6f }
+                        if (same == -1) rows += moved
+                        else if (moved.text.length > rows[same].text.length) rows[same] = moved
+                    }
+            }
+            passes++
+            top += step
+        }
+        if (rows.isEmpty() || rows.size < result.lines.size) return null
+        if (BuildConfig.DEBUG) {
+            android.util.Log.i("NomadScan", "reflow: rows=${rows.size} slices=$passes")
+        }
+        return OcrResult(rows.joinToString("\n") { it.text }, rows, "zh")
+    }
+
+    /** The share of the smaller box that both boxes cover. */
+    private fun overlapShare(a: Rect, b: Rect): Float {
+        val w = minOf(a.right, b.right) - maxOf(a.left, b.left)
+        val h = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+        if (w <= 0 || h <= 0) return 0f
+        val smaller = minOf(a.width() * a.height(), b.width() * b.height())
+        if (smaller <= 0) return 0f
+        return (w * h).toFloat() / smaller
     }
 
     // ---------------- helpers ----------------
@@ -943,6 +1023,8 @@ class ScanPipeline(private val context: Context) {
 
     companion object {
         private const val MANIFEST = "manifest.json"
+        /** Rows of a vertical read that one re-read slice may hold. */
+        private const val ROWS_PER_SLICE = 5
         private const val MAX_DIMENSION = 3200
         /** Below this long edge a photo is enlarged for the recognizer. */
         private const val MIN_OCR_DIMENSION = 1800
