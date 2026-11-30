@@ -192,4 +192,122 @@ class LocalMenuDecoderTest {
         assertNoDish(dishes, "Kimchi Set=¥195")
         assertNoDish(dishes, "Oyako Chicken Bowl=¥547")
     }
+
+    @Test
+    fun readsTheThaiMenu() {
+        val result = decode("thai.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // Section headings.
+        assertHeading(result, "Appetizers")
+        assertHeading(result, "Main Dishes")
+        assertHeading(result, "Desserts")
+
+        // Signature dishes with Thai script and English names.
+        assertDish(dishes, "Pad Thai=฿150")
+        assertDish(dishes, "Tom Yum Soup=฿120")
+        assertDish(dishes, "Green Curry=฿180")
+        assertDish(dishes, "Mango Sticky Rice=฿90")
+        assertDish(dishes, "Spring Rolls=฿60")
+        assertDish(dishes, "Som Tam=฿100")
+        assertDish(dishes, "Massaman Curry=฿200")
+        assertDish(dishes, "Khao Pad=฿80")
+
+        // Boilerplate should not be a dish.
+        assertNoDish(dishes, "Thai Palace")
+        assertNoDish(dishes, "www.thaipalace.com")
+    }
+
+    @Test
+    fun readsTheItalianMenu() {
+        val result = decode("italian.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // Section headings.
+        assertHeading(result, "Antipasti")
+        assertHeading(result, "Primi Piatti")
+        assertHeading(result, "Secondi")
+        assertHeading(result, "Dolci")
+
+        // Italian dishes with euro pricing.
+        assertDish(dishes, "Bruschetta al Pomodoro=€8.00")
+        assertDish(dishes, "Prosciutto e Melone=€12.50")
+        assertDish(dishes, "Risotto ai Funghi Porcini=€15.00")
+        assertDish(dishes, "Tagliatelle al Ragù=€14.50")
+        assertDish(dishes, "Saltimbocca alla Romana=€18.00")
+        assertDish(dishes, "Branzino al Forno=€20.00")
+        assertDish(dishes, "Tiramisù=€8.50")
+        assertDish(dishes, "Panna Cotta=€7.50")
+
+        // Disclaimer should not appear as a dish.
+        assertNoName(dishes, "servizio non è incluso")
+    }
+
+    @Test
+    fun readsTheArabicMenu() {
+        val result = decode("arabic.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // Arabic dishes (may be transliterated by OCR).
+        // Prices should be extracted even with right-to-left layout.
+        assertTrue(
+            "should decode Arabic menu with SAR currency",
+            dishes.any { it.contains("SAR") || it.endsWith("25") || it.endsWith("35") || it.endsWith("45") },
+        )
+
+        // Check that multiple dishes are found.
+        assertTrue("should find multiple dishes", dishes.size >= 10)
+    }
+
+    @Test
+    fun readsTheKoreanMenu() {
+        val result = decode("korean.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // Section headings for Korean BBQ sections.
+        assertHeading(result, "Meat")
+        assertHeading(result, "Rice/Stew")
+        assertHeading(result, "Sides")
+
+        // Korean dishes with won currency (may appear as plain price if OCR struggles with ₩).
+        assertTrue(
+            "should find Korean BBQ menu with multiple items",
+            dishes.size >= 12,
+        )
+
+        // Check that prices in thousands are detected (e.g., 12,000 or 12000).
+        assertTrue(
+            "should detect Korean pricing",
+            dishes.any { it.contains("000") || it.contains(",") },
+        )
+    }
+
+    @Test
+    fun readsTheFrenchMenu() {
+        val result = decode("french.json")
+        val dishes = dishes(result)
+        assertTrue("the menu should not be empty", dishes.isNotEmpty())
+
+        // Section headings.
+        assertHeading(result, "Entrées")
+        assertHeading(result, "Plats")
+        assertHeading(result, "Fromages")
+        assertHeading(result, "Desserts")
+
+        // French dishes with euro pricing.
+        assertDish(dishes, "Soupe à l'oignon=€9.50")
+        assertDish(dishes, "Salade Niçoise=€11.00")
+        assertDish(dishes, "Steak Frites=€16.50")
+        assertDish(dishes, "Confit de Canard=€18.00")
+        assertDish(dishes, "Crème Brûlée=€7.50")
+        assertDish(dishes, "Mousse au Chocolat=€8.00")
+
+        // Website and service note should not be dishes.
+        assertNoDish(dishes, "www.bistrotparis.fr")
+        assertNoName(dishes, "Service compris")
+    }
 }

@@ -1,0 +1,727 @@
+{
+  "lines": [
+    {
+      "text": "THAI PALACE",
+      "box": {
+        "left": 150,
+        "top": 20,
+        "right": 450,
+        "bottom": 60
+      },
+      "words": [
+        {
+          "text": "THAI",
+          "box": {
+            "left": 150,
+            "top": 20,
+            "right": 280,
+            "bottom": 60
+          }
+        },
+        {
+          "text": "PALACE",
+          "box": {
+            "left": 290,
+            "top": 20,
+            "right": 450,
+            "bottom": 60
+          }
+        }
+      ]
+    },
+    {
+      "text": "สุดยอดอาหารไทย",
+      "box": {
+        "left": 180,
+        "top": 65,
+        "right": 420,
+        "bottom": 85
+      },
+      "words": [
+        {
+          "text": "สุดยอดอาหารไทย",
+          "box": {
+            "left": 180,
+            "top": 65,
+            "right": 420,
+            "bottom": 85
+          }
+        }
+      ]
+    },
+    {
+      "text": "Open: 11am - 11pm Daily",
+      "box": {
+        "left": 40,
+        "top": 100,
+        "right": 300,
+        "bottom": 115
+      },
+      "words": [
+        {
+          "text": "Open:",
+          "box": {
+            "left": 40,
+            "top": 100,
+            "right": 110,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "11am",
+          "box": {
+            "left": 115,
+            "top": 100,
+            "right": 165,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "-",
+          "box": {
+            "left": 170,
+            "top": 100,
+            "right": 185,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "11pm",
+          "box": {
+            "left": 190,
+            "top": 100,
+            "right": 240,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "Daily",
+          "box": {
+            "left": 245,
+            "top": 100,
+            "right": 300,
+            "bottom": 115
+          }
+        }
+      ]
+    },
+    {
+      "text": "เครื่องเคียว Appetizers",
+      "box": {
+        "left": 40,
+        "top": 135,
+        "right": 400,
+        "bottom": 155
+      },
+      "words": [
+        {
+          "text": "เครื่องเคียว",
+          "box": {
+            "left": 40,
+            "top": 135,
+            "right": 180,
+            "bottom": 155
+          }
+        },
+        {
+          "text": "Appetizers",
+          "box": {
+            "left": 190,
+            "top": 135,
+            "right": 400,
+            "bottom": 155
+          }
+        }
+      ]
+    },
+    {
+      "text": "ปอเปี๊ยะ Spring Rolls",
+      "box": {
+        "left": 40,
+        "top": 165,
+        "right": 380,
+        "bottom": 185
+      },
+      "words": [
+        {
+          "text": "ปอเปี๊ยะ",
+          "box": {
+            "left": 40,
+            "top": 165,
+            "right": 150,
+            "bottom": 185
+          }
+        },
+        {
+          "text": "Spring",
+          "box": {
+            "left": 155,
+            "top": 165,
+            "right": 230,
+            "bottom": 185
+          }
+        },
+        {
+          "text": "Rolls",
+          "box": {
+            "left": 235,
+            "top": 165,
+            "right": 300,
+            "bottom": 185
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿120",
+      "box": {
+        "left": 400,
+        "top": 165,
+        "right": 480,
+        "bottom": 185
+      },
+      "words": [
+        {
+          "text": "฿120",
+          "box": {
+            "left": 400,
+            "top": 165,
+            "right": 480,
+            "bottom": 185
+          }
+        }
+      ]
+    },
+    {
+      "text": "ส้มตำ Som Tam (Green Papaya Salad)",
+      "box": {
+        "left": 40,
+        "top": 200,
+        "right": 380,
+        "bottom": 220
+      },
+      "words": [
+        {
+          "text": "ส้มตำ",
+          "box": {
+            "left": 40,
+            "top": 200,
+            "right": 120,
+            "bottom": 220
+          }
+        },
+        {
+          "text": "Som",
+          "box": {
+            "left": 125,
+            "top": 200,
+            "right": 180,
+            "bottom": 220
+          }
+        },
+        {
+          "text": "Tam",
+          "box": {
+            "left": 185,
+            "top": 200,
+            "right": 250,
+            "bottom": 220
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿150",
+      "box": {
+        "left": 400,
+        "top": 200,
+        "right": 480,
+        "bottom": 220
+      },
+      "words": [
+        {
+          "text": "฿150",
+          "box": {
+            "left": 400,
+            "top": 200,
+            "right": 480,
+            "bottom": 220
+          }
+        }
+      ]
+    },
+    {
+      "text": "อาหารจานหลัก Main Dishes",
+      "box": {
+        "left": 40,
+        "top": 245,
+        "right": 420,
+        "bottom": 265
+      },
+      "words": [
+        {
+          "text": "อาหารจานหลัก",
+          "box": {
+            "left": 40,
+            "top": 245,
+            "right": 220,
+            "bottom": 265
+          }
+        },
+        {
+          "text": "Main",
+          "box": {
+            "left": 230,
+            "top": 245,
+            "right": 310,
+            "bottom": 265
+          }
+        },
+        {
+          "text": "Dishes",
+          "box": {
+            "left": 315,
+            "top": 245,
+            "right": 420,
+            "bottom": 265
+          }
+        }
+      ]
+    },
+    {
+      "text": "ผัดไทย Pad Thai",
+      "box": {
+        "left": 40,
+        "top": 280,
+        "right": 380,
+        "bottom": 300
+      },
+      "words": [
+        {
+          "text": "ผัดไทย",
+          "box": {
+            "left": 40,
+            "top": 280,
+            "right": 140,
+            "bottom": 300
+          }
+        },
+        {
+          "text": "Pad",
+          "box": {
+            "left": 145,
+            "top": 280,
+            "right": 200,
+            "bottom": 300
+          }
+        },
+        {
+          "text": "Thai",
+          "box": {
+            "left": 205,
+            "top": 280,
+            "right": 280,
+            "bottom": 300
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿180",
+      "box": {
+        "left": 400,
+        "top": 280,
+        "right": 480,
+        "bottom": 300
+      },
+      "words": [
+        {
+          "text": "฿180",
+          "box": {
+            "left": 400,
+            "top": 280,
+            "right": 480,
+            "bottom": 300
+          }
+        }
+      ]
+    },
+    {
+      "text": "ต้มยำกุ้ง Tom Yum Soup",
+      "box": {
+        "left": 40,
+        "top": 315,
+        "right": 380,
+        "bottom": 335
+      },
+      "words": [
+        {
+          "text": "ต้มยำกุ้ง",
+          "box": {
+            "left": 40,
+            "top": 315,
+            "right": 160,
+            "bottom": 335
+          }
+        },
+        {
+          "text": "Tom",
+          "box": {
+            "left": 165,
+            "top": 315,
+            "right": 220,
+            "bottom": 335
+          }
+        },
+        {
+          "text": "Yum",
+          "box": {
+            "left": 225,
+            "top": 315,
+            "right": 290,
+            "bottom": 335
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿200",
+      "box": {
+        "left": 400,
+        "top": 315,
+        "right": 480,
+        "bottom": 335
+      },
+      "words": [
+        {
+          "text": "฿200",
+          "box": {
+            "left": 400,
+            "top": 315,
+            "right": 480,
+            "bottom": 335
+          }
+        }
+      ]
+    },
+    {
+      "text": "แกงเขียวหวาน Green Curry",
+      "box": {
+        "left": 40,
+        "top": 350,
+        "right": 380,
+        "bottom": 370
+      },
+      "words": [
+        {
+          "text": "แกงเขียวหวาน",
+          "box": {
+            "left": 40,
+            "top": 350,
+            "right": 200,
+            "bottom": 370
+          }
+        },
+        {
+          "text": "Green",
+          "box": {
+            "left": 205,
+            "top": 350,
+            "right": 280,
+            "bottom": 370
+          }
+        },
+        {
+          "text": "Curry",
+          "box": {
+            "left": 285,
+            "top": 350,
+            "right": 380,
+            "bottom": 370
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿220",
+      "box": {
+        "left": 400,
+        "top": 350,
+        "right": 480,
+        "bottom": 370
+      },
+      "words": [
+        {
+          "text": "฿220",
+          "box": {
+            "left": 400,
+            "top": 350,
+            "right": 480,
+            "bottom": 370
+          }
+        }
+      ]
+    },
+    {
+      "text": "มัสมั่น Massaman Curry",
+      "box": {
+        "left": 40,
+        "top": 385,
+        "right": 380,
+        "bottom": 405
+      },
+      "words": [
+        {
+          "text": "มัสมั่น",
+          "box": {
+            "left": 40,
+            "top": 385,
+            "right": 150,
+            "bottom": 405
+          }
+        },
+        {
+          "text": "Massaman",
+          "box": {
+            "left": 155,
+            "top": 385,
+            "right": 270,
+            "bottom": 405
+          }
+        },
+        {
+          "text": "Curry",
+          "box": {
+            "left": 275,
+            "top": 385,
+            "right": 380,
+            "bottom": 405
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿250",
+      "box": {
+        "left": 400,
+        "top": 385,
+        "right": 480,
+        "bottom": 405
+      },
+      "words": [
+        {
+          "text": "฿250",
+          "box": {
+            "left": 400,
+            "top": 385,
+            "right": 480,
+            "bottom": 405
+          }
+        }
+      ]
+    },
+    {
+      "text": "ข้าวผัด Fried Rice",
+      "box": {
+        "left": 40,
+        "top": 420,
+        "right": 380,
+        "bottom": 440
+      },
+      "words": [
+        {
+          "text": "ข้าวผัด",
+          "box": {
+            "left": 40,
+            "top": 420,
+            "right": 140,
+            "bottom": 440
+          }
+        },
+        {
+          "text": "Fried",
+          "box": {
+            "left": 145,
+            "top": 420,
+            "right": 220,
+            "bottom": 440
+          }
+        },
+        {
+          "text": "Rice",
+          "box": {
+            "left": 225,
+            "top": 420,
+            "right": 280,
+            "bottom": 440
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿170",
+      "box": {
+        "left": 400,
+        "top": 420,
+        "right": 480,
+        "bottom": 440
+      },
+      "words": [
+        {
+          "text": "฿170",
+          "box": {
+            "left": 400,
+            "top": 420,
+            "right": 480,
+            "bottom": 440
+          }
+        }
+      ]
+    },
+    {
+      "text": "ของหวาน Desserts",
+      "box": {
+        "left": 40,
+        "top": 465,
+        "right": 380,
+        "bottom": 485
+      },
+      "words": [
+        {
+          "text": "ของหวาน",
+          "box": {
+            "left": 40,
+            "top": 465,
+            "right": 160,
+            "bottom": 485
+          }
+        },
+        {
+          "text": "Desserts",
+          "box": {
+            "left": 165,
+            "top": 465,
+            "right": 310,
+            "bottom": 485
+          }
+        }
+      ]
+    },
+    {
+      "text": "ข้าวมะม่วง Mango Sticky Rice",
+      "box": {
+        "left": 40,
+        "top": 500,
+        "right": 380,
+        "bottom": 520
+      },
+      "words": [
+        {
+          "text": "ข้าวมะม่วง",
+          "box": {
+            "left": 40,
+            "top": 500,
+            "right": 160,
+            "bottom": 520
+          }
+        },
+        {
+          "text": "Mango",
+          "box": {
+            "left": 165,
+            "top": 500,
+            "right": 250,
+            "bottom": 520
+          }
+        },
+        {
+          "text": "Sticky",
+          "box": {
+            "left": 255,
+            "top": 500,
+            "right": 320,
+            "bottom": 520
+          }
+        },
+        {
+          "text": "Rice",
+          "box": {
+            "left": 325,
+            "top": 500,
+            "right": 380,
+            "bottom": 520
+          }
+        }
+      ]
+    },
+    {
+      "text": "฿120",
+      "box": {
+        "left": 400,
+        "top": 500,
+        "right": 480,
+        "bottom": 520
+      },
+      "words": [
+        {
+          "text": "฿120",
+          "box": {
+            "left": 400,
+            "top": 500,
+            "right": 480,
+            "bottom": 520
+          }
+        }
+      ]
+    },
+    {
+      "text": "www.thaipalace.com",
+      "box": {
+        "left": 180,
+        "top": 750,
+        "right": 420,
+        "bottom": 765
+      },
+      "words": [
+        {
+          "text": "www.thaipalace.com",
+          "box": {
+            "left": 180,
+            "top": 750,
+            "right": 420,
+            "bottom": 765
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tel: 555-0123",
+      "box": {
+        "left": 230,
+        "top": 775,
+        "right": 370,
+        "bottom": 790
+      },
+      "words": [
+        {
+          "text": "Tel:",
+          "box": {
+            "left": 230,
+            "top": 775,
+            "right": 290,
+            "bottom": 790
+          }
+        },
+        {
+          "text": "555-0123",
+          "box": {
+            "left": 295,
+            "top": 775,
+            "right": 370,
+            "bottom": 790
+          }
+        }
+      ]
+    }
+  ]
+}

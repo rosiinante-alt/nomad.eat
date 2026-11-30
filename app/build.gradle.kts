@@ -12,6 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "eat.nomad"   // brand nomad.eat reversed; namespace stays eat.nomad.app (imports unchanged)
+        applicationIdSuffix = ".debug"
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
         versionCode = 1

@@ -1,0 +1,729 @@
+{
+  "lines": [
+    {
+      "text": "TRATTORIA ROMA",
+      "box": {
+        "left": 100,
+        "top": 20,
+        "right": 400,
+        "bottom": 60
+      },
+      "words": [
+        {
+          "text": "TRATTORIA",
+          "box": {
+            "left": 100,
+            "top": 20,
+            "right": 270,
+            "bottom": 60
+          }
+        },
+        {
+          "text": "ROMA",
+          "box": {
+            "left": 275,
+            "top": 20,
+            "right": 400,
+            "bottom": 60
+          }
+        }
+      ]
+    },
+    {
+      "text": "Autentica Cucina Italiana",
+      "box": {
+        "left": 120,
+        "top": 65,
+        "right": 380,
+        "bottom": 80
+      },
+      "words": [
+        {
+          "text": "Autentica",
+          "box": {
+            "left": 120,
+            "top": 65,
+            "right": 240,
+            "bottom": 80
+          }
+        },
+        {
+          "text": "Cucina",
+          "box": {
+            "left": 245,
+            "top": 65,
+            "right": 330,
+            "bottom": 80
+          }
+        },
+        {
+          "text": "Italiana",
+          "box": {
+            "left": 335,
+            "top": 65,
+            "right": 380,
+            "bottom": 80
+          }
+        }
+      ]
+    },
+    {
+      "text": "Aperto: 12:00 - 23:00",
+      "box": {
+        "left": 40,
+        "top": 100,
+        "right": 280,
+        "bottom": 115
+      },
+      "words": [
+        {
+          "text": "Aperto:",
+          "box": {
+            "left": 40,
+            "top": 100,
+            "right": 130,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "12:00",
+          "box": {
+            "left": 135,
+            "top": 100,
+            "right": 200,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "-",
+          "box": {
+            "left": 205,
+            "top": 100,
+            "right": 220,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "23:00",
+          "box": {
+            "left": 225,
+            "top": 100,
+            "right": 280,
+            "bottom": 115
+          }
+        }
+      ]
+    },
+    {
+      "text": "ANTIPASTI",
+      "box": {
+        "left": 40,
+        "top": 135,
+        "right": 300,
+        "bottom": 155
+      },
+      "words": [
+        {
+          "text": "ANTIPASTI",
+          "box": {
+            "left": 40,
+            "top": 135,
+            "right": 300,
+            "bottom": 155
+          }
+        }
+      ]
+    },
+    {
+      "text": "Bruschetta al Pomodoro",
+      "box": {
+        "left": 40,
+        "top": 170,
+        "right": 360,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "Bruschetta",
+          "box": {
+            "left": 40,
+            "top": 170,
+            "right": 170,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "al",
+          "box": {
+            "left": 175,
+            "top": 170,
+            "right": 210,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "Pomodoro",
+          "box": {
+            "left": 215,
+            "top": 170,
+            "right": 360,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "€8.00",
+      "box": {
+        "left": 390,
+        "top": 170,
+        "right": 460,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "€8.00",
+          "box": {
+            "left": 390,
+            "top": 170,
+            "right": 460,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "Prosciutto e Melone",
+      "box": {
+        "left": 40,
+        "top": 205,
+        "right": 360,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "Prosciutto",
+          "box": {
+            "left": 40,
+            "top": 205,
+            "right": 170,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "e",
+          "box": {
+            "left": 175,
+            "top": 205,
+            "right": 200,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "Melone",
+          "box": {
+            "left": 205,
+            "top": 205,
+            "right": 320,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "€9.50",
+      "box": {
+        "left": 390,
+        "top": 205,
+        "right": 460,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "€9.50",
+          "box": {
+            "left": 390,
+            "top": 205,
+            "right": 460,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "PRIMI PIATTI",
+      "box": {
+        "left": 40,
+        "top": 250,
+        "right": 350,
+        "bottom": 270
+      },
+      "words": [
+        {
+          "text": "PRIMI",
+          "box": {
+            "left": 40,
+            "top": 250,
+            "right": 150,
+            "bottom": 270
+          }
+        },
+        {
+          "text": "PIATTI",
+          "box": {
+            "left": 155,
+            "top": 250,
+            "right": 350,
+            "bottom": 270
+          }
+        }
+      ]
+    },
+    {
+      "text": "Risotto ai Funghi Porcini",
+      "box": {
+        "left": 40,
+        "top": 285,
+        "right": 360,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "Risotto",
+          "box": {
+            "left": 40,
+            "top": 285,
+            "right": 150,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "ai",
+          "box": {
+            "left": 155,
+            "top": 285,
+            "right": 190,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Funghi",
+          "box": {
+            "left": 195,
+            "top": 285,
+            "right": 290,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Porcini",
+          "box": {
+            "left": 295,
+            "top": 285,
+            "right": 360,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "€12.50",
+      "box": {
+        "left": 390,
+        "top": 285,
+        "right": 460,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "€12.50",
+          "box": {
+            "left": 390,
+            "top": 285,
+            "right": 460,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tagliatelle al Ragù",
+      "box": {
+        "left": 40,
+        "top": 320,
+        "right": 360,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "Tagliatelle",
+          "box": {
+            "left": 40,
+            "top": 320,
+            "right": 170,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "al",
+          "box": {
+            "left": 175,
+            "top": 320,
+            "right": 210,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "Ragù",
+          "box": {
+            "left": 215,
+            "top": 320,
+            "right": 310,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "€14.00",
+      "box": {
+        "left": 390,
+        "top": 320,
+        "right": 460,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "€14.00",
+          "box": {
+            "left": 390,
+            "top": 320,
+            "right": 460,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "SECONDI",
+      "box": {
+        "left": 40,
+        "top": 365,
+        "right": 280,
+        "bottom": 385
+      },
+      "words": [
+        {
+          "text": "SECONDI",
+          "box": {
+            "left": 40,
+            "top": 365,
+            "right": 280,
+            "bottom": 385
+          }
+        }
+      ]
+    },
+    {
+      "text": "Saltimbocca alla Romana",
+      "box": {
+        "left": 40,
+        "top": 400,
+        "right": 360,
+        "bottom": 420
+      },
+      "words": [
+        {
+          "text": "Saltimbocca",
+          "box": {
+            "left": 40,
+            "top": 400,
+            "right": 180,
+            "bottom": 420
+          }
+        },
+        {
+          "text": "alla",
+          "box": {
+            "left": 185,
+            "top": 400,
+            "right": 245,
+            "bottom": 420
+          }
+        },
+        {
+          "text": "Romana",
+          "box": {
+            "left": 250,
+            "top": 400,
+            "right": 360,
+            "bottom": 420
+          }
+        }
+      ]
+    },
+    {
+      "text": "€16.50",
+      "box": {
+        "left": 390,
+        "top": 400,
+        "right": 460,
+        "bottom": 420
+      },
+      "words": [
+        {
+          "text": "€16.50",
+          "box": {
+            "left": 390,
+            "top": 400,
+            "right": 460,
+            "bottom": 420
+          }
+        }
+      ]
+    },
+    {
+      "text": "Branzino al Forno",
+      "box": {
+        "left": 40,
+        "top": 435,
+        "right": 360,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "Branzino",
+          "box": {
+            "left": 40,
+            "top": 435,
+            "right": 170,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "al",
+          "box": {
+            "left": 175,
+            "top": 435,
+            "right": 210,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "Forno",
+          "box": {
+            "left": 215,
+            "top": 435,
+            "right": 310,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "€18.00",
+      "box": {
+        "left": 390,
+        "top": 435,
+        "right": 460,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "€18.00",
+          "box": {
+            "left": 390,
+            "top": 435,
+            "right": 460,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "DOLCI",
+      "box": {
+        "left": 40,
+        "top": 480,
+        "right": 240,
+        "bottom": 500
+      },
+      "words": [
+        {
+          "text": "DOLCI",
+          "box": {
+            "left": 40,
+            "top": 480,
+            "right": 240,
+            "bottom": 500
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tiramisù",
+      "box": {
+        "left": 40,
+        "top": 515,
+        "right": 360,
+        "bottom": 535
+      },
+      "words": [
+        {
+          "text": "Tiramisù",
+          "box": {
+            "left": 40,
+            "top": 515,
+            "right": 200,
+            "bottom": 535
+          }
+        }
+      ]
+    },
+    {
+      "text": "€7.00",
+      "box": {
+        "left": 390,
+        "top": 515,
+        "right": 460,
+        "bottom": 535
+      },
+      "words": [
+        {
+          "text": "€7.00",
+          "box": {
+            "left": 390,
+            "top": 515,
+            "right": 460,
+            "bottom": 535
+          }
+        }
+      ]
+    },
+    {
+      "text": "Panna Cotta",
+      "box": {
+        "left": 40,
+        "top": 550,
+        "right": 360,
+        "bottom": 570
+      },
+      "words": [
+        {
+          "text": "Panna",
+          "box": {
+            "left": 40,
+            "top": 550,
+            "right": 140,
+            "bottom": 570
+          }
+        },
+        {
+          "text": "Cotta",
+          "box": {
+            "left": 145,
+            "top": 550,
+            "right": 250,
+            "bottom": 570
+          }
+        }
+      ]
+    },
+    {
+      "text": "€6.50",
+      "box": {
+        "left": 390,
+        "top": 550,
+        "right": 460,
+        "bottom": 570
+      },
+      "words": [
+        {
+          "text": "€6.50",
+          "box": {
+            "left": 390,
+            "top": 550,
+            "right": 460,
+            "bottom": 570
+          }
+        }
+      ]
+    },
+    {
+      "text": "Il servizio non è incluso",
+      "box": {
+        "left": 100,
+        "top": 650,
+        "right": 400,
+        "bottom": 665
+      },
+      "words": [
+        {
+          "text": "Il",
+          "box": {
+            "left": 100,
+            "top": 650,
+            "right": 135,
+            "bottom": 665
+          }
+        },
+        {
+          "text": "servizio",
+          "box": {
+            "left": 140,
+            "top": 650,
+            "right": 250,
+            "bottom": 665
+          }
+        },
+        {
+          "text": "non",
+          "box": {
+            "left": 255,
+            "top": 650,
+            "right": 320,
+            "bottom": 665
+          }
+        },
+        {
+          "text": "è",
+          "box": {
+            "left": 325,
+            "top": 650,
+            "right": 350,
+            "bottom": 665
+          }
+        },
+        {
+          "text": "incluso",
+          "box": {
+            "left": 355,
+            "top": 650,
+            "right": 400,
+            "bottom": 665
+          }
+        }
+      ]
+    },
+    {
+      "text": "www.trattoriaroma.it",
+      "box": {
+        "left": 120,
+        "top": 750,
+        "right": 380,
+        "bottom": 765
+      },
+      "words": [
+        {
+          "text": "www.trattoriaroma.it",
+          "box": {
+            "left": 120,
+            "top": 750,
+            "right": 380,
+            "bottom": 765
+          }
+        }
+      ]
+    }
+  ]
+}

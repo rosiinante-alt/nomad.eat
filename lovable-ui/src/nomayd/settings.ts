@@ -206,10 +206,33 @@ export function speakSample(text: string, lang: string, rate: number, voice = ""
   const bridge = nativeBridge();
   if (bridge?.speak) {
     // On Android, use the native bridge to reach the real TTS engine.
-    // The bridge handles language readiness, voice matching, and returns an ID.
-    // We set a timeout fallback since the native side may not report back reliably.
-    bridge.speak(text, lang, rate, 1, voice);
-    window.setTimeout(() => onDone?.(), 2500 + text.length * 260);
+    // The bridge returns a unique ID; we listen for tts-end or tts-error events with that ID.
+    const id = bridge.speak(text, lang, rate, 1, voice);
+    
+    // Set up event listener for this specific utterance.
+    let settled = false;
+    const settle = () => {
+      if (!settled) {
+        settled = true;
+        window.removeEventListener("nomad-tts-event", listener);
+        window.clearTimeout(timeoutId);
+        onDone?.();
+      }
+    };
+    
+    const listener = (evt: Event) => {
+      const e = evt as CustomEvent;
+      if (e.detail?.id === id) {
+        settle();
+      }
+    };
+    
+    window.addEventListener("nomad-tts-event", listener);
+    
+    // Fallback timeout in case the native side never reports back.
+    // TTS estimate: 2500ms base + ~260ms per character.
+    const timeoutId = window.setTimeout(() => settle(), 2500 + text.length * 260);
+    
     return;
   }
   
@@ -227,6 +250,46 @@ export function speakSample(text: string, lang: string, rate: number, voice = ""
   u.onend = () => onDone?.();
   u.onerror = () => onDone?.();
   synth.speak(u);
+}
+
+/** Voice search recommendations for each language. */
+const VOICE_SEARCH_HINTS: Record<string, string> = {
+  ja: 'Search for "Japanese" or engine names like "Google Text-to-Speech"',
+  ko: 'Search for "Korean" or "한국어"',
+  zh: 'Search for "Chinese", "普通话", or "Mandarin"',
+  "zh-CN": 'Search for "Chinese", "普通话", or "Mandarin"',
+  "zh-TW": 'Search for "Traditional Chinese" or "繁體中文"',
+  th: 'Search for "Thai" or "ไทย"',
+  vi: 'Search for "Vietnamese" or "Tiếng Việt"',
+  id: 'Search for "Indonesian" or "Bahasa Indonesia"',
+  ms: 'Search for "Malay" or "Bahasa Melayu"',
+  hi: 'Search for "Hindi" or "हिंदी"',
+  ur: 'Search for "Urdu" or "اردو"',
+  ar: 'Search for "Arabic" or "العربية"',
+  tr: 'Search for "Turkish" or "Türkçe"',
+  fr: 'Search for "French" or "Français"',
+  de: 'Search for "German" or "Deutsch"',
+  es: 'Search for "Spanish" or "Español"',
+  pt: 'Search for "Portuguese" or "Português"',
+  it: 'Search for "Italian" or "Italiano"',
+  nl: 'Search for "Dutch" or "Nederlands"',
+  sv: 'Search for "Swedish" or "Svenska"',
+  no: 'Search for "Norwegian" or "Norsk"',
+  da: 'Search for "Danish" or "Dansk"',
+  fi: 'Search for "Finnish" or "Suomi"',
+  pl: 'Search for "Polish" or "Polski"',
+  cs: 'Search for "Czech" or "Čeština"',
+  hu: 'Search for "Hungarian" or "Magyar"',
+  ro: 'Search for "Romanian" or "Română"',
+  el: 'Search for "Greek" or "Ελληνικά"',
+  ru: 'Search for "Russian" or "Русский"',
+  uk: 'Search for "Ukrainian" or "Українська"',
+};
+
+/** Gets the voice search hint for a language. */
+export function voiceSearchHint(langCode: string): string {
+  const code = langCode.split("-")[0] ?? "en";
+  return VOICE_SEARCH_HINTS[langCode] ?? VOICE_SEARCH_HINTS[code] ?? 'Search for your language in the voice pack installer';
 }
 
 /** Opens the phone's voice-pack installer; false in a plain browser. */
