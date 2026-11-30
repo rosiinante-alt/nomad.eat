@@ -1,0 +1,704 @@
+{
+  "lines": [
+    {
+      "text": "BISTROT PARIS",
+      "box": {
+        "left": 100,
+        "top": 20,
+        "right": 400,
+        "bottom": 60
+      },
+      "words": [
+        {
+          "text": "BISTROT",
+          "box": {
+            "left": 100,
+            "top": 20,
+            "right": 260,
+            "bottom": 60
+          }
+        },
+        {
+          "text": "PARIS",
+          "box": {
+            "left": 270,
+            "top": 20,
+            "right": 400,
+            "bottom": 60
+          }
+        }
+      ]
+    },
+    {
+      "text": "Cuisine Parisienne Classique",
+      "box": {
+        "left": 100,
+        "top": 65,
+        "right": 400,
+        "bottom": 85
+      },
+      "words": [
+        {
+          "text": "Cuisine",
+          "box": {
+            "left": 100,
+            "top": 65,
+            "right": 220,
+            "bottom": 85
+          }
+        },
+        {
+          "text": "Parisienne",
+          "box": {
+            "left": 230,
+            "top": 65,
+            "right": 360,
+            "bottom": 85
+          }
+        },
+        {
+          "text": "Classique",
+          "box": {
+            "left": 370,
+            "top": 65,
+            "right": 400,
+            "bottom": 85
+          }
+        }
+      ]
+    },
+    {
+      "text": "Ouvert: Lun-Dim 11h30 - 23h",
+      "box": {
+        "left": 40,
+        "top": 100,
+        "right": 350,
+        "bottom": 115
+      },
+      "words": [
+        {
+          "text": "Ouvert:",
+          "box": {
+            "left": 40,
+            "top": 100,
+            "right": 130,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "Lun-Dim",
+          "box": {
+            "left": 135,
+            "top": 100,
+            "right": 230,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "11h30",
+          "box": {
+            "left": 235,
+            "top": 100,
+            "right": 300,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "-",
+          "box": {
+            "left": 305,
+            "top": 100,
+            "right": 320,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "23h",
+          "box": {
+            "left": 325,
+            "top": 100,
+            "right": 350,
+            "bottom": 115
+          }
+        }
+      ]
+    },
+    {
+      "text": "ENTRÉES",
+      "box": {
+        "left": 40,
+        "top": 135,
+        "right": 240,
+        "bottom": 155
+      },
+      "words": [
+        {
+          "text": "ENTRÉES",
+          "box": {
+            "left": 40,
+            "top": 135,
+            "right": 240,
+            "bottom": 155
+          }
+        }
+      ]
+    },
+    {
+      "text": "Soupe à l'Oignon",
+      "box": {
+        "left": 40,
+        "top": 170,
+        "right": 360,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "Soupe",
+          "box": {
+            "left": 40,
+            "top": 170,
+            "right": 140,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "à",
+          "box": {
+            "left": 145,
+            "top": 170,
+            "right": 170,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "l'Oignon",
+          "box": {
+            "left": 175,
+            "top": 170,
+            "right": 310,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "€9.50",
+      "box": {
+        "left": 390,
+        "top": 170,
+        "right": 460,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "€9.50",
+          "box": {
+            "left": 390,
+            "top": 170,
+            "right": 460,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "Salade Niçoise",
+      "box": {
+        "left": 40,
+        "top": 205,
+        "right": 360,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "Salade",
+          "box": {
+            "left": 40,
+            "top": 205,
+            "right": 160,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "Niçoise",
+          "box": {
+            "left": 165,
+            "top": 205,
+            "right": 300,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "€11.00",
+      "box": {
+        "left": 390,
+        "top": 205,
+        "right": 460,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "€11.00",
+          "box": {
+            "left": 390,
+            "top": 205,
+            "right": 460,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "PLATS",
+      "box": {
+        "left": 40,
+        "top": 250,
+        "right": 240,
+        "bottom": 270
+      },
+      "words": [
+        {
+          "text": "PLATS",
+          "box": {
+            "left": 40,
+            "top": 250,
+            "right": 240,
+            "bottom": 270
+          }
+        }
+      ]
+    },
+    {
+      "text": "Steak Frites",
+      "box": {
+        "left": 40,
+        "top": 285,
+        "right": 360,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "Steak",
+          "box": {
+            "left": 40,
+            "top": 285,
+            "right": 150,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Frites",
+          "box": {
+            "left": 155,
+            "top": 285,
+            "right": 270,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "€16.50",
+      "box": {
+        "left": 390,
+        "top": 285,
+        "right": 460,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "€16.50",
+          "box": {
+            "left": 390,
+            "top": 285,
+            "right": 460,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "Confit de Canard",
+      "box": {
+        "left": 40,
+        "top": 320,
+        "right": 360,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "Confit",
+          "box": {
+            "left": 40,
+            "top": 320,
+            "right": 150,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "de",
+          "box": {
+            "left": 155,
+            "top": 320,
+            "right": 190,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "Canard",
+          "box": {
+            "left": 195,
+            "top": 320,
+            "right": 310,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "€18.00",
+      "box": {
+        "left": 390,
+        "top": 320,
+        "right": 460,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "€18.00",
+          "box": {
+            "left": 390,
+            "top": 320,
+            "right": 460,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "Bouillabaisse",
+      "box": {
+        "left": 40,
+        "top": 355,
+        "right": 360,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "Bouillabaisse",
+          "box": {
+            "left": 40,
+            "top": 355,
+            "right": 240,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "€14.00",
+      "box": {
+        "left": 390,
+        "top": 355,
+        "right": 460,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "€14.00",
+          "box": {
+            "left": 390,
+            "top": 355,
+            "right": 460,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "FROMAGES",
+      "box": {
+        "left": 40,
+        "top": 400,
+        "right": 300,
+        "bottom": 420
+      },
+      "words": [
+        {
+          "text": "FROMAGES",
+          "box": {
+            "left": 40,
+            "top": 400,
+            "right": 300,
+            "bottom": 420
+          }
+        }
+      ]
+    },
+    {
+      "text": "Plateau de Fromages",
+      "box": {
+        "left": 40,
+        "top": 435,
+        "right": 360,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "Plateau",
+          "box": {
+            "left": 40,
+            "top": 435,
+            "right": 170,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "de",
+          "box": {
+            "left": 175,
+            "top": 435,
+            "right": 210,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "Fromages",
+          "box": {
+            "left": 215,
+            "top": 435,
+            "right": 360,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "€13.50",
+      "box": {
+        "left": 390,
+        "top": 435,
+        "right": 460,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "€13.50",
+          "box": {
+            "left": 390,
+            "top": 435,
+            "right": 460,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "DESSERTS",
+      "box": {
+        "left": 40,
+        "top": 480,
+        "right": 280,
+        "bottom": 500
+      },
+      "words": [
+        {
+          "text": "DESSERTS",
+          "box": {
+            "left": 40,
+            "top": 480,
+            "right": 280,
+            "bottom": 500
+          }
+        }
+      ]
+    },
+    {
+      "text": "Crème Brûlée",
+      "box": {
+        "left": 40,
+        "top": 515,
+        "right": 360,
+        "bottom": 535
+      },
+      "words": [
+        {
+          "text": "Crème",
+          "box": {
+            "left": 40,
+            "top": 515,
+            "right": 160,
+            "bottom": 535
+          }
+        },
+        {
+          "text": "Brûlée",
+          "box": {
+            "left": 165,
+            "top": 515,
+            "right": 290,
+            "bottom": 535
+          }
+        }
+      ]
+    },
+    {
+      "text": "€8.00",
+      "box": {
+        "left": 390,
+        "top": 515,
+        "right": 460,
+        "bottom": 535
+      },
+      "words": [
+        {
+          "text": "€8.00",
+          "box": {
+            "left": 390,
+            "top": 515,
+            "right": 460,
+            "bottom": 535
+          }
+        }
+      ]
+    },
+    {
+      "text": "Mousse au Chocolat",
+      "box": {
+        "left": 40,
+        "top": 550,
+        "right": 360,
+        "bottom": 570
+      },
+      "words": [
+        {
+          "text": "Mousse",
+          "box": {
+            "left": 40,
+            "top": 550,
+            "right": 170,
+            "bottom": 570
+          }
+        },
+        {
+          "text": "au",
+          "box": {
+            "left": 175,
+            "top": 550,
+            "right": 210,
+            "bottom": 570
+          }
+        },
+        {
+          "text": "Chocolat",
+          "box": {
+            "left": 215,
+            "top": 550,
+            "right": 360,
+            "bottom": 570
+          }
+        }
+      ]
+    },
+    {
+      "text": "€7.50",
+      "box": {
+        "left": 390,
+        "top": 550,
+        "right": 460,
+        "bottom": 570
+      },
+      "words": [
+        {
+          "text": "€7.50",
+          "box": {
+            "left": 390,
+            "top": 550,
+            "right": 460,
+            "bottom": 570
+          }
+        }
+      ]
+    },
+    {
+      "text": "Service compris",
+      "box": {
+        "left": 120,
+        "top": 650,
+        "right": 380,
+        "bottom": 665
+      },
+      "words": [
+        {
+          "text": "Service",
+          "box": {
+            "left": 120,
+            "top": 650,
+            "right": 250,
+            "bottom": 665
+          }
+        },
+        {
+          "text": "compris",
+          "box": {
+            "left": 255,
+            "top": 650,
+            "right": 380,
+            "bottom": 665
+          }
+        }
+      ]
+    },
+    {
+      "text": "www.bistrotparis.fr",
+      "box": {
+        "left": 120,
+        "top": 750,
+        "right": 380,
+        "bottom": 765
+      },
+      "words": [
+        {
+          "text": "www.bistrotparis.fr",
+          "box": {
+            "left": 120,
+            "top": 750,
+            "right": 380,
+            "bottom": 765
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tel: +33-1-42-85-67-89",
+      "box": {
+        "left": 100,
+        "top": 780,
+        "right": 400,
+        "bottom": 795
+      },
+      "words": [
+        {
+          "text": "Tel:",
+          "box": {
+            "left": 100,
+            "top": 780,
+            "right": 170,
+            "bottom": 795
+          }
+        },
+        {
+          "text": "+33-1-42-85-67-89",
+          "box": {
+            "left": 175,
+            "top": 780,
+            "right": 400,
+            "bottom": 795
+          }
+        }
+      ]
+    }
+  ]
+}

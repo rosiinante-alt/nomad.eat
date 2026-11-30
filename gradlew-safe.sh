@@ -12,5 +12,11 @@ if [ -z "$JAVA_HOME" ] && [ -d "/Applications/Android Studio.app/Contents/jbr/Co
     export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 fi
 ./gradlew --stop >/dev/null 2>&1 || true
-rm -rf .gradle/9.6.0/executionHistory .gradle/9.6.0/file-system.probe
-./gradlew "$@"
+rm -rf .gradle/9.6.0
+# The Kotlin incremental snapshots live in the build directory, not in .gradle,
+# and they still name artifact-transform entries the pruned cache no longer has.
+# Clear them too, or the mismatch comes straight back.
+find . -maxdepth 3 -type d -path '*/build/kotlin' -exec rm -rf {} + 2>/dev/null || true
+# The stale snapshot also lives in the artifact-transform cache, so the
+# build cache has to stay off for this run or the mismatch comes back.
+./gradlew --no-build-cache "$@"

@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- navigator.vibrate(): the frontend's haptic feedback in the WebView -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Wakelock to prevent Samsung FrecessHandler from freezing the app during OCR scans -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

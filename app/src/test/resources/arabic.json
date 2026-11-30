@@ -1,0 +1,714 @@
+{
+  "lines": [
+    {
+      "text": "مطعم لبناني",
+      "box": {
+        "left": 150,
+        "top": 20,
+        "right": 450,
+        "bottom": 60
+      },
+      "words": [
+        {
+          "text": "مطعم",
+          "box": {
+            "left": 300,
+            "top": 20,
+            "right": 450,
+            "bottom": 60
+          }
+        },
+        {
+          "text": "لبناني",
+          "box": {
+            "left": 150,
+            "top": 20,
+            "right": 280,
+            "bottom": 60
+          }
+        }
+      ]
+    },
+    {
+      "text": "Lebanese Restaurant",
+      "box": {
+        "left": 180,
+        "top": 65,
+        "right": 420,
+        "bottom": 85
+      },
+      "words": [
+        {
+          "text": "Lebanese",
+          "box": {
+            "left": 180,
+            "top": 65,
+            "right": 320,
+            "bottom": 85
+          }
+        },
+        {
+          "text": "Restaurant",
+          "box": {
+            "left": 325,
+            "top": 65,
+            "right": 420,
+            "bottom": 85
+          }
+        }
+      ]
+    },
+    {
+      "text": "متاح كل يوم من 12 - 11",
+      "box": {
+        "left": 40,
+        "top": 100,
+        "right": 480,
+        "bottom": 115
+      },
+      "words": [
+        {
+          "text": "متاح",
+          "box": {
+            "left": 400,
+            "top": 100,
+            "right": 480,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "كل",
+          "box": {
+            "left": 350,
+            "top": 100,
+            "right": 395,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "يوم",
+          "box": {
+            "left": 300,
+            "top": 100,
+            "right": 345,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "من",
+          "box": {
+            "left": 260,
+            "top": 100,
+            "right": 295,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "12",
+          "box": {
+            "left": 230,
+            "top": 100,
+            "right": 255,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "-",
+          "box": {
+            "left": 210,
+            "top": 100,
+            "right": 225,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "11",
+          "box": {
+            "left": 180,
+            "top": 100,
+            "right": 205,
+            "bottom": 115
+          }
+        }
+      ]
+    },
+    {
+      "text": "مقبلات Appetizers",
+      "box": {
+        "left": 40,
+        "top": 135,
+        "right": 480,
+        "bottom": 155
+      },
+      "words": [
+        {
+          "text": "مقبلات",
+          "box": {
+            "left": 400,
+            "top": 135,
+            "right": 480,
+            "bottom": 155
+          }
+        },
+        {
+          "text": "Appetizers",
+          "box": {
+            "left": 40,
+            "top": 135,
+            "right": 200,
+            "bottom": 155
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 25",
+      "box": {
+        "left": 40,
+        "top": 170,
+        "right": 150,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 170,
+            "right": 100,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "25",
+          "box": {
+            "left": 105,
+            "top": 170,
+            "right": 150,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "حمص Hummus",
+      "box": {
+        "left": 200,
+        "top": 170,
+        "right": 480,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "حمص",
+          "box": {
+            "left": 420,
+            "top": 170,
+            "right": 480,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "Hummus",
+          "box": {
+            "left": 200,
+            "top": 170,
+            "right": 320,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 20",
+      "box": {
+        "left": 40,
+        "top": 205,
+        "right": 150,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 205,
+            "right": 100,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "20",
+          "box": {
+            "left": 105,
+            "top": 205,
+            "right": 150,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "فلافل Falafel",
+      "box": {
+        "left": 200,
+        "top": 205,
+        "right": 480,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "فلافل",
+          "box": {
+            "left": 420,
+            "top": 205,
+            "right": 480,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "Falafel",
+          "box": {
+            "left": 200,
+            "top": 205,
+            "right": 320,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 28",
+      "box": {
+        "left": 40,
+        "top": 240,
+        "right": 150,
+        "bottom": 260
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 240,
+            "right": 100,
+            "bottom": 260
+          }
+        },
+        {
+          "text": "28",
+          "box": {
+            "left": 105,
+            "top": 240,
+            "right": 150,
+            "bottom": 260
+          }
+        }
+      ]
+    },
+    {
+      "text": "فتوش Fattoush Salad",
+      "box": {
+        "left": 200,
+        "top": 240,
+        "right": 480,
+        "bottom": 260
+      },
+      "words": [
+        {
+          "text": "فتوش",
+          "box": {
+            "left": 420,
+            "top": 240,
+            "right": 480,
+            "bottom": 260
+          }
+        },
+        {
+          "text": "Fattoush",
+          "box": {
+            "left": 250,
+            "top": 240,
+            "right": 360,
+            "bottom": 260
+          }
+        },
+        {
+          "text": "Salad",
+          "box": {
+            "left": 200,
+            "top": 240,
+            "right": 270,
+            "bottom": 260
+          }
+        }
+      ]
+    },
+    {
+      "text": "أطباق رئيسية Main Dishes",
+      "box": {
+        "left": 40,
+        "top": 285,
+        "right": 480,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "أطباق",
+          "box": {
+            "left": 420,
+            "top": 285,
+            "right": 480,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "رئيسية",
+          "box": {
+            "left": 350,
+            "top": 285,
+            "right": 410,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Main",
+          "box": {
+            "left": 240,
+            "top": 285,
+            "right": 320,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Dishes",
+          "box": {
+            "left": 40,
+            "top": 285,
+            "right": 160,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 45",
+      "box": {
+        "left": 40,
+        "top": 320,
+        "right": 150,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 320,
+            "right": 100,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "45",
+          "box": {
+            "left": 105,
+            "top": 320,
+            "right": 150,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "كباب Kabab Skewers",
+      "box": {
+        "left": 200,
+        "top": 320,
+        "right": 480,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "كباب",
+          "box": {
+            "left": 420,
+            "top": 320,
+            "right": 480,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "Kabab",
+          "box": {
+            "left": 280,
+            "top": 320,
+            "right": 380,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "Skewers",
+          "box": {
+            "left": 200,
+            "top": 320,
+            "right": 310,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 35",
+      "box": {
+        "left": 40,
+        "top": 355,
+        "right": 150,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 355,
+            "right": 100,
+            "bottom": 375
+          }
+        },
+        {
+          "text": "35",
+          "box": {
+            "left": 105,
+            "top": 355,
+            "right": 150,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "شاورما Shawarma",
+      "box": {
+        "left": 200,
+        "top": 355,
+        "right": 480,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "شاورما",
+          "box": {
+            "left": 420,
+            "top": 355,
+            "right": 480,
+            "bottom": 375
+          }
+        },
+        {
+          "text": "Shawarma",
+          "box": {
+            "left": 200,
+            "top": 355,
+            "right": 350,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 60",
+      "box": {
+        "left": 40,
+        "top": 390,
+        "right": 150,
+        "bottom": 410
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 390,
+            "right": 100,
+            "bottom": 410
+          }
+        },
+        {
+          "text": "60",
+          "box": {
+            "left": 105,
+            "top": 390,
+            "right": 150,
+            "bottom": 410
+          }
+        }
+      ]
+    },
+    {
+      "text": "منسف Mansaf",
+      "box": {
+        "left": 200,
+        "top": 390,
+        "right": 480,
+        "bottom": 410
+      },
+      "words": [
+        {
+          "text": "منسف",
+          "box": {
+            "left": 420,
+            "top": 390,
+            "right": 480,
+            "bottom": 410
+          }
+        },
+        {
+          "text": "Mansaf",
+          "box": {
+            "left": 200,
+            "top": 390,
+            "right": 350,
+            "bottom": 410
+          }
+        }
+      ]
+    },
+    {
+      "text": "حلويات Desserts",
+      "box": {
+        "left": 40,
+        "top": 435,
+        "right": 480,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "حلويات",
+          "box": {
+            "left": 420,
+            "top": 435,
+            "right": 480,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "Desserts",
+          "box": {
+            "left": 40,
+            "top": 435,
+            "right": 200,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "SAR 22",
+      "box": {
+        "left": 40,
+        "top": 470,
+        "right": 150,
+        "bottom": 490
+      },
+      "words": [
+        {
+          "text": "SAR",
+          "box": {
+            "left": 40,
+            "top": 470,
+            "right": 100,
+            "bottom": 490
+          }
+        },
+        {
+          "text": "22",
+          "box": {
+            "left": 105,
+            "top": 470,
+            "right": 150,
+            "bottom": 490
+          }
+        }
+      ]
+    },
+    {
+      "text": "كنافة Knafeh",
+      "box": {
+        "left": 200,
+        "top": 470,
+        "right": 480,
+        "bottom": 490
+      },
+      "words": [
+        {
+          "text": "كنافة",
+          "box": {
+            "left": 420,
+            "top": 470,
+            "right": 480,
+            "bottom": 490
+          }
+        },
+        {
+          "text": "Knafeh",
+          "box": {
+            "left": 200,
+            "top": 470,
+            "right": 330,
+            "bottom": 490
+          }
+        }
+      ]
+    },
+    {
+      "text": "www.lebaneserest.com",
+      "box": {
+        "left": 150,
+        "top": 700,
+        "right": 450,
+        "bottom": 715
+      },
+      "words": [
+        {
+          "text": "www.lebaneserest.com",
+          "box": {
+            "left": 150,
+            "top": 700,
+            "right": 450,
+            "bottom": 715
+          }
+        }
+      ]
+    },
+    {
+      "text": "Tel: +966-11-123-4567",
+      "box": {
+        "left": 180,
+        "top": 730,
+        "right": 420,
+        "bottom": 745
+      },
+      "words": [
+        {
+          "text": "Tel:",
+          "box": {
+            "left": 180,
+            "top": 730,
+            "right": 240,
+            "bottom": 745
+          }
+        },
+        {
+          "text": "+966-11-123-4567",
+          "box": {
+            "left": 245,
+            "top": 730,
+            "right": 420,
+            "bottom": 745
+          }
+        }
+      ]
+    }
+  ]
+}

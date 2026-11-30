@@ -125,6 +125,35 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    // Wire up the native bridge event listener.
+    // Android's NomadBridge.push() calls window.nomadEvent({t:"...", ...}) to report
+    // TTS results, model downloads, and other asynchronous completions.
+    const nomadEvent = (event: { t: string; id?: string; reason?: string; [key: string]: unknown }) => {
+      console.log("[nomadEvent]", event);
+      
+      // Dispatch a custom event so listeners (e.g., speakSample) can react to per-utterance results.
+      if (event.t === "tts-end" || event.t === "tts-error") {
+        window.dispatchEvent(
+          new CustomEvent("nomad-tts-event", {
+            detail: {
+              type: event.t,
+              id: event.id,
+              reason: event.reason,
+            },
+          })
+        );
+      }
+      
+      // TODO: dispatch to appropriate handlers for model-*, pack-*, etc.
+      // (e.g., clear loading spinners on model-ready, update pack status).
+    };
+    (window as unknown as { nomadEvent?: typeof nomadEvent }).nomadEvent = nomadEvent;
+    return () => {
+      (window as unknown as { nomadEvent?: unknown }).nomadEvent = undefined;
+    };
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}

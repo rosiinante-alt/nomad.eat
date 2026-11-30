@@ -9,7 +9,7 @@ import { allergySegment } from "./order";
 import type { Lang } from "./menus";
 import {
   ALLERGENS, DIETS, DEFAULTS, LANGS, PACK_MB, TEXT_SIZES, downloadModel, openVoiceSettings, packsMb,
-  resetSettings, setPack, setSettings, speakSample, storedBytes, useSettings, useSpeechStatus, type Settings as S,
+  resetSettings, setPack, setSettings, speakSample, storedBytes, useSettings, useSpeechStatus, voiceSearchHint, type Settings as S,
 } from "./settings";
 import { feel } from "./sound";
 
@@ -48,6 +48,7 @@ const sizeLabel = (bytes: number) =>
 export function SettingsScreen({ onBack, onReplay, onClearHistory }: { onBack: () => void; onReplay: () => void; onClearHistory: () => void }) {
   const s = useSettings();
   const [confirm, setConfirm] = useState<null | "history" | "all" | "reset">(null);
+  const [showVoiceHint, setShowVoiceHint] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [trying, setTrying] = useState(false);
   useEffect(() => {
@@ -169,7 +170,7 @@ export function SettingsScreen({ onBack, onReplay, onClearHistory }: { onBack: (
 
           <Row icon={Volume2} title="Voice" sub={noVoices ? "No voices reported by this phone yet" : langCode ? `${matching.length} of ${voices.length} voices fit ${renamed}` : `${voices.length} voices on this phone`} hint={voiceProblem ? "No voice pack for this language yet — the phone stays silent until one is installed." : status?.voice ? `Using ${status.voice} when speaking ${renamed}.` : undefined}>
             <div className="flex items-center gap-1.5">
-              {voiceProblem && <Pill onClick={() => { feel.tap(); if (!openVoiceSettings()) feel.remove(); }} label="Install voice" icon={Download} />}
+              {voiceProblem && <Pill onClick={() => { feel.tap(); setShowVoiceHint(true); }} label="Install voice" icon={Download} />}
               <select aria-label="Voice" value={s.voice} onChange={(e) => set({ voice: e.target.value })} className="max-w-32 rounded-full bg-muted px-3 py-1.5 text-sm">
                 <option value="">Best for {renamed}</option>
                 {matching.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>)}
@@ -328,6 +329,24 @@ export function SettingsScreen({ onBack, onReplay, onClearHistory }: { onBack: (
       </div>
 
       <AnimatePresence>
+        {showVoiceHint && (
+          <>
+            <motion.div className="fixed inset-0 z-[80] bg-foreground/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowVoiceHint(false)} />
+            <motion.div role="alertdialog" aria-label="Install voice" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
+              className="fixed left-1/2 top-1/2 z-[81] w-[min(22rem,88vw)] -translate-x-1/2 -translate-y-1/2 rounded-[1.75rem] bg-card p-6 shadow-soft">
+              <h2 className="font-display text-2xl">Install a voice pack</h2>
+              <p className="mt-3 text-sm text-muted-foreground">{voiceSearchHint(s.destLang === "auto" ? "en" : s.destLang)}</p>
+              <div className="mt-6 flex justify-end gap-2">
+                <button onClick={() => setShowVoiceHint(false)} className="rounded-full px-4 py-2 font-semibold">Not now</button>
+                <button onClick={() => {
+                  feel.select();
+                  setShowVoiceHint(false);
+                  if (!openVoiceSettings()) feel.remove();
+                }} className="rounded-full px-4 py-2 font-semibold bg-primary text-primary-foreground">Open settings</button>
+              </div>
+            </motion.div>
+          </>
+        )}
         {confirm && (
           <>
             <motion.div className="fixed inset-0 z-[80] bg-foreground/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirm(null)} />

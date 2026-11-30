@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Log
 import android.view.ViewGroup
 import android.webkit.PermissionRequest
@@ -39,6 +40,7 @@ class MainActivity : ComponentActivity() {
     private var pendingCameraGrant: PermissionRequest? = null
     private var pendingFileChooser: ValueCallback<Array<Uri>>? = null
     private var micPermissionCallback: ((Boolean) -> Unit)? = null
+    private var wakeLock: PowerManager.WakeLock? = null
 
     private val cameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -163,6 +165,13 @@ class MainActivity : ComponentActivity() {
         bridge.attach(webView)
         webView.addJavascriptInterface(bridge, "Nomad")
 
+        // Acquire a wakelock to prevent Samsung FrecessHandler from freezing the app
+        // during OCR scans. The lock is held for the app lifetime and released in onDestroy.
+        val pm = getSystemService(PowerManager::class.java)
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nomad.eat:scan")
+        wakeLock?.acquire()
+        Log.i("NomadWeb", "wakelock acquired")
+
         setContentView(webView)
         webView.loadUrl("https://$ASSET_DOMAIN/")
     }
@@ -187,6 +196,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        wakeLock?.release()
         webView.destroy()
         super.onDestroy()
     }

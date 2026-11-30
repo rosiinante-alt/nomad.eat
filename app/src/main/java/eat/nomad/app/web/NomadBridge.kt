@@ -3,6 +3,8 @@ package eat.nomad.app.web
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
@@ -150,23 +152,53 @@ class NomadBridge(private val activity: MainActivity) {
     fun speak(text: String, lang: String, rate: Double, pitch: Double, voice: String): String {
         val id = "tts-${System.nanoTime()}"
         val spoken = lang.ifBlank { "en" }
+        android.util.Log.d("NomadBridge", "speak() called: id=$id text=\"${text.take(50)}\", lang=$lang spoken=$spoken rate=$rate voice=$voice")
         activity.runOnUiThread {
             Graph.appScope.launch {
-                val engine = resolveSpeaker()
-                val ok = engine != null &&
-                    runCatching { engine.speak(text, spoken, rate = rate.toFloat(), voiceName = voice) }
-                        .getOrDefault(false)
-                if (ok) {
-                    push("tts-end", "\"id\":\"$id\"")
-                } else {
-                    // Tell the page *why* nothing was heard, so Settings can say
-                    // "no Spanish voice on this phone" instead of staying silent.
-                    val reason = when {
-                        engine == null -> "engine"
-                        !engine.isLanguageReady(spoken) -> "no-voice"
-                        else -> "failed"
+                try {
+                    val engine = resolveSpeaker()
+                    android.util.Log.d("NomadBridge", "resolveSpeaker() returned: ${if (engine != null) "ready" else "null"}")
+                    if (engine != null) {
+                        android.util.Log.d("NomadBridge", "Calling engine.speak() for id=$id")
                     }
-                    push("tts-error", "\"id\":\"$id\",\"reason\":\"$reason\"")
+                    val ok = engine != null &&
+                        runCatching { 
+                            engine.speak(text, spoken, rate = rate.toFloat(), voiceName = voice)
+                        }
+                            .onSuccess { result ->
+                                android.util.Log.d("NomadBridge", "engine.speak() returned: $result")
+                            }
+                            .onFailure { e ->
+                                android.util.Log.e("NomadBridge", "engine.speak() threw exception", e)
+                            }
+                            .getOrDefault(false)
+                    android.util.Log.d("NomadBridge", "speak() result: ok=$ok")
+                    if (ok) {
+                        android.util.Log.d("NomadBridge", "Pushing tts-end for id=$id")
+                        push("tts-end", "\"id\":\"$id\"")
+                    } else {
+                        // Tell the page *why* nothing was heard, so Settings can say
+                        // "no Spanish voice on this phone" instead of staying silent.
+                        val reason = when {
+                            engine == null -> {
+                                android.util.Log.e("NomadBridge", "engine is null")
+                                "engine"
+                            }
+                            !engine.isLanguageReady(spoken) -> {
+                                android.util.Log.e("NomadBridge", "Language $spoken not ready")
+                                "no-voice"
+                            }
+                            else -> {
+                                android.util.Log.e("NomadBridge", "engine.speak() returned false for unknown reason")
+                                "failed"
+                            }
+                        }
+                        android.util.Log.d("NomadBridge", "Pushing tts-error for id=$id reason=$reason")
+                        push("tts-error", "\"id\":\"$id\",\"reason\":\"$reason\"")
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("NomadBridge", "Unexpected exception in speak() for id=$id", e)
+                    push("tts-error", "\"id\":\"$id\",\"reason\":\"exception\"")
                 }
             }
         }
@@ -232,13 +264,35 @@ class NomadBridge(private val activity: MainActivity) {
      * manager, so the page shows a pending state and waits for the event.
      */
     @JavascriptInterface
-    fun downloadPack(lang: String): String {
+    fun downloadPack(lang: String, wifiOnly: Boolean): String {
         val target = lang.ifBlank { "en" }
+        
+        // If Wi-Fi only is enabled, check if we're on Wi-Fi before fetching
+        if (wifiOnly) {
+            val isWifi = isCurrentlyOnWifi()
+            if (!isWifi) {
+                // Report "waiting" to indicate the user is on cellular but Wi-Fi only is enabled
+                push("pack", "\"lang\":\"$target\",\"status\":\"waiting\"")
+                return """{"lang":"$target","pending":false,"waiting":true}"""
+            }
+        }
+        
         Graph.appScope.launch {
             val ok = runCatching { Graph.phraseTranslator.translate("menu", "en", target) }.getOrNull() != null
             push("pack", "\"lang\":\"$target\",\"status\":\"${if (ok) "ready" else "failed"}\"")
         }
         return """{"lang":"$target","pending":true}"""
+    }
+    
+    private fun isCurrentlyOnWifi(): Boolean {
+        return try {
+            val manager = activity.getSystemService(ConnectivityManager::class.java)
+            val network = manager.activeNetwork ?: return false
+            val caps = manager.getNetworkCapabilities(network) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        } catch (e: Exception) {
+            false
+        }
     }
 
     @JavascriptInterface

@@ -1,0 +1,754 @@
+{
+  "lines": [
+    {
+      "text": "한국 바비큐",
+      "box": {
+        "left": 120,
+        "top": 20,
+        "right": 430,
+        "bottom": 60
+      },
+      "words": [
+        {
+          "text": "한국",
+          "box": {
+            "left": 120,
+            "top": 20,
+            "right": 250,
+            "bottom": 60
+          }
+        },
+        {
+          "text": "바비큐",
+          "box": {
+            "left": 260,
+            "top": 20,
+            "right": 430,
+            "bottom": 60
+          }
+        }
+      ]
+    },
+    {
+      "text": "Korean BBQ House",
+      "box": {
+        "left": 150,
+        "top": 65,
+        "right": 400,
+        "bottom": 85
+      },
+      "words": [
+        {
+          "text": "Korean",
+          "box": {
+            "left": 150,
+            "top": 65,
+            "right": 280,
+            "bottom": 85
+          }
+        },
+        {
+          "text": "BBQ",
+          "box": {
+            "left": 290,
+            "top": 65,
+            "right": 360,
+            "bottom": 85
+          }
+        },
+        {
+          "text": "House",
+          "box": {
+            "left": 370,
+            "top": 65,
+            "right": 400,
+            "bottom": 85
+          }
+        }
+      ]
+    },
+    {
+      "text": "Hours: 5pm - 11pm Daily",
+      "box": {
+        "left": 40,
+        "top": 100,
+        "right": 300,
+        "bottom": 115
+      },
+      "words": [
+        {
+          "text": "Hours:",
+          "box": {
+            "left": 40,
+            "top": 100,
+            "right": 110,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "5pm",
+          "box": {
+            "left": 115,
+            "top": 100,
+            "right": 165,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "-",
+          "box": {
+            "left": 170,
+            "top": 100,
+            "right": 185,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "11pm",
+          "box": {
+            "left": 190,
+            "top": 100,
+            "right": 240,
+            "bottom": 115
+          }
+        },
+        {
+          "text": "Daily",
+          "box": {
+            "left": 245,
+            "top": 100,
+            "right": 300,
+            "bottom": 115
+          }
+        }
+      ]
+    },
+    {
+      "text": "고기 Meat Selections",
+      "box": {
+        "left": 40,
+        "top": 135,
+        "right": 400,
+        "bottom": 155
+      },
+      "words": [
+        {
+          "text": "고기",
+          "box": {
+            "left": 40,
+            "top": 135,
+            "right": 120,
+            "bottom": 155
+          }
+        },
+        {
+          "text": "Meat",
+          "box": {
+            "left": 125,
+            "top": 135,
+            "right": 220,
+            "bottom": 155
+          }
+        },
+        {
+          "text": "Selections",
+          "box": {
+            "left": 230,
+            "top": 135,
+            "right": 360,
+            "bottom": 155
+          }
+        }
+      ]
+    },
+    {
+      "text": "삼겹살 Pork Belly",
+      "box": {
+        "left": 40,
+        "top": 170,
+        "right": 380,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "삼겹살",
+          "box": {
+            "left": 40,
+            "top": 170,
+            "right": 150,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "Pork",
+          "box": {
+            "left": 155,
+            "top": 170,
+            "right": 230,
+            "bottom": 190
+          }
+        },
+        {
+          "text": "Belly",
+          "box": {
+            "left": 235,
+            "top": 170,
+            "right": 310,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩12,000",
+      "box": {
+        "left": 400,
+        "top": 170,
+        "right": 480,
+        "bottom": 190
+      },
+      "words": [
+        {
+          "text": "₩12,000",
+          "box": {
+            "left": 400,
+            "top": 170,
+            "right": 480,
+            "bottom": 190
+          }
+        }
+      ]
+    },
+    {
+      "text": "갈비 Short Ribs",
+      "box": {
+        "left": 40,
+        "top": 205,
+        "right": 380,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "갈비",
+          "box": {
+            "left": 40,
+            "top": 205,
+            "right": 130,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "Short",
+          "box": {
+            "left": 135,
+            "top": 205,
+            "right": 220,
+            "bottom": 225
+          }
+        },
+        {
+          "text": "Ribs",
+          "box": {
+            "left": 225,
+            "top": 205,
+            "right": 310,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩18,000",
+      "box": {
+        "left": 400,
+        "top": 205,
+        "right": 480,
+        "bottom": 225
+      },
+      "words": [
+        {
+          "text": "₩18,000",
+          "box": {
+            "left": 400,
+            "top": 205,
+            "right": 480,
+            "bottom": 225
+          }
+        }
+      ]
+    },
+    {
+      "text": "불고기 Marinated Beef",
+      "box": {
+        "left": 40,
+        "top": 240,
+        "right": 380,
+        "bottom": 260
+      },
+      "words": [
+        {
+          "text": "불고기",
+          "box": {
+            "left": 40,
+            "top": 240,
+            "right": 160,
+            "bottom": 260
+          }
+        },
+        {
+          "text": "Marinated",
+          "box": {
+            "left": 165,
+            "top": 240,
+            "right": 300,
+            "bottom": 260
+          }
+        },
+        {
+          "text": "Beef",
+          "box": {
+            "left": 305,
+            "top": 240,
+            "right": 380,
+            "bottom": 260
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩15,000",
+      "box": {
+        "left": 400,
+        "top": 240,
+        "right": 480,
+        "bottom": 260
+      },
+      "words": [
+        {
+          "text": "₩15,000",
+          "box": {
+            "left": 400,
+            "top": 240,
+            "right": 480,
+            "bottom": 260
+          }
+        }
+      ]
+    },
+    {
+      "text": "밥/찌개 Rice & Stews",
+      "box": {
+        "left": 40,
+        "top": 285,
+        "right": 400,
+        "bottom": 305
+      },
+      "words": [
+        {
+          "text": "밥/찌개",
+          "box": {
+            "left": 40,
+            "top": 285,
+            "right": 150,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Rice",
+          "box": {
+            "left": 155,
+            "top": 285,
+            "right": 240,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "&",
+          "box": {
+            "left": 245,
+            "top": 285,
+            "right": 270,
+            "bottom": 305
+          }
+        },
+        {
+          "text": "Stews",
+          "box": {
+            "left": 275,
+            "top": 285,
+            "right": 360,
+            "bottom": 305
+          }
+        }
+      ]
+    },
+    {
+      "text": "비빔밥 Bibimbap",
+      "box": {
+        "left": 40,
+        "top": 320,
+        "right": 380,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "비빔밥",
+          "box": {
+            "left": 40,
+            "top": 320,
+            "right": 150,
+            "bottom": 340
+          }
+        },
+        {
+          "text": "Bibimbap",
+          "box": {
+            "left": 155,
+            "top": 320,
+            "right": 290,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩9,500",
+      "box": {
+        "left": 400,
+        "top": 320,
+        "right": 480,
+        "bottom": 340
+      },
+      "words": [
+        {
+          "text": "₩9,500",
+          "box": {
+            "left": 400,
+            "top": 320,
+            "right": 480,
+            "bottom": 340
+          }
+        }
+      ]
+    },
+    {
+      "text": "된장찌개 Doenjang Jjigae",
+      "box": {
+        "left": 40,
+        "top": 355,
+        "right": 380,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "된장찌개",
+          "box": {
+            "left": 40,
+            "top": 355,
+            "right": 170,
+            "bottom": 375
+          }
+        },
+        {
+          "text": "Doenjang",
+          "box": {
+            "left": 175,
+            "top": 355,
+            "right": 310,
+            "bottom": 375
+          }
+        },
+        {
+          "text": "Jjigae",
+          "box": {
+            "left": 315,
+            "top": 355,
+            "right": 380,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩11,000",
+      "box": {
+        "left": 400,
+        "top": 355,
+        "right": 480,
+        "bottom": 375
+      },
+      "words": [
+        {
+          "text": "₩11,000",
+          "box": {
+            "left": 400,
+            "top": 355,
+            "right": 480,
+            "bottom": 375
+          }
+        }
+      ]
+    },
+    {
+      "text": "순두부찌개 Silken Tofu Stew",
+      "box": {
+        "left": 40,
+        "top": 390,
+        "right": 380,
+        "bottom": 410
+      },
+      "words": [
+        {
+          "text": "순두부찌개",
+          "box": {
+            "left": 40,
+            "top": 390,
+            "right": 190,
+            "bottom": 410
+          }
+        },
+        {
+          "text": "Silken",
+          "box": {
+            "left": 195,
+            "top": 390,
+            "right": 290,
+            "bottom": 410
+          }
+        },
+        {
+          "text": "Tofu",
+          "box": {
+            "left": 295,
+            "top": 390,
+            "right": 350,
+            "bottom": 410
+          }
+        },
+        {
+          "text": "Stew",
+          "box": {
+            "left": 355,
+            "top": 390,
+            "right": 380,
+            "bottom": 410
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩10,500",
+      "box": {
+        "left": 400,
+        "top": 390,
+        "right": 480,
+        "bottom": 410
+      },
+      "words": [
+        {
+          "text": "₩10,500",
+          "box": {
+            "left": 400,
+            "top": 390,
+            "right": 480,
+            "bottom": 410
+          }
+        }
+      ]
+    },
+    {
+      "text": "사이드 Sides",
+      "box": {
+        "left": 40,
+        "top": 435,
+        "right": 300,
+        "bottom": 455
+      },
+      "words": [
+        {
+          "text": "사이드",
+          "box": {
+            "left": 40,
+            "top": 435,
+            "right": 140,
+            "bottom": 455
+          }
+        },
+        {
+          "text": "Sides",
+          "box": {
+            "left": 145,
+            "top": 435,
+            "right": 240,
+            "bottom": 455
+          }
+        }
+      ]
+    },
+    {
+      "text": "파전 Pajeon (Pancake)",
+      "box": {
+        "left": 40,
+        "top": 470,
+        "right": 380,
+        "bottom": 490
+      },
+      "words": [
+        {
+          "text": "파전",
+          "box": {
+            "left": 40,
+            "top": 470,
+            "right": 120,
+            "bottom": 490
+          }
+        },
+        {
+          "text": "Pajeon",
+          "box": {
+            "left": 125,
+            "top": 470,
+            "right": 230,
+            "bottom": 490
+          }
+        },
+        {
+          "text": "(Pancake)",
+          "box": {
+            "left": 235,
+            "top": 470,
+            "right": 360,
+            "bottom": 490
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩8,000",
+      "box": {
+        "left": 400,
+        "top": 470,
+        "right": 480,
+        "bottom": 490
+      },
+      "words": [
+        {
+          "text": "₩8,000",
+          "box": {
+            "left": 400,
+            "top": 470,
+            "right": 480,
+            "bottom": 490
+          }
+        }
+      ]
+    },
+    {
+      "text": "잡채 Japchae (Noodles)",
+      "box": {
+        "left": 40,
+        "top": 505,
+        "right": 380,
+        "bottom": 525
+      },
+      "words": [
+        {
+          "text": "잡채",
+          "box": {
+            "left": 40,
+            "top": 505,
+            "right": 120,
+            "bottom": 525
+          }
+        },
+        {
+          "text": "Japchae",
+          "box": {
+            "left": 125,
+            "top": 505,
+            "right": 240,
+            "bottom": 525
+          }
+        },
+        {
+          "text": "(Noodles)",
+          "box": {
+            "left": 245,
+            "top": 505,
+            "right": 360,
+            "bottom": 525
+          }
+        }
+      ]
+    },
+    {
+      "text": "₩9,000",
+      "box": {
+        "left": 400,
+        "top": 505,
+        "right": 480,
+        "bottom": 525
+      },
+      "words": [
+        {
+          "text": "₩9,000",
+          "box": {
+            "left": 400,
+            "top": 505,
+            "right": 480,
+            "bottom": 525
+          }
+        }
+      ]
+    },
+    {
+      "text": "www.koreanbbqhouse.com",
+      "box": {
+        "left": 120,
+        "top": 750,
+        "right": 430,
+        "bottom": 765
+      },
+      "words": [
+        {
+          "text": "www.koreanbbqhouse.com",
+          "box": {
+            "left": 120,
+            "top": 750,
+            "right": 430,
+            "bottom": 765
+          }
+        }
+      ]
+    },
+    {
+      "text": "Call: 555-0999",
+      "box": {
+        "left": 200,
+        "top": 780,
+        "right": 350,
+        "bottom": 795
+      },
+      "words": [
+        {
+          "text": "Call:",
+          "box": {
+            "left": 200,
+            "top": 780,
+            "right": 270,
+            "bottom": 795
+          }
+        },
+        {
+          "text": "555-0999",
+          "box": {
+            "left": 275,
+            "top": 780,
+            "right": 350,
+            "bottom": 795
+          }
+        }
+      ]
+    }
+  ]
+}
