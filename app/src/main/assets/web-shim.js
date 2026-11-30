@@ -13,6 +13,8 @@
  */
 (() => {
   const B = window.Nomad || {};
+  // Expose the bridge under the name the frontend expects.
+  if (B && !window.nomadBridge) window.nomadBridge = B;
   console.log("[nomad] shim running, bridge=" + typeof B.scan);
   const call = (fn, ...args) => { try { return B[fn] ? B[fn](...args) : undefined; } catch (e) { return undefined; } };
 
@@ -85,6 +87,14 @@
         if (!pending) break;
         pendingScans.delete(e.id);
         pending.resolve(e.result);
+        break;
+      }
+      case "demo-start":
+      case "demo-segment":
+      case "demo-end":
+      case "demo-error": {
+        const evt = new CustomEvent(e.t, { detail: e });
+        document.dispatchEvent(evt);
         break;
       }
     }
