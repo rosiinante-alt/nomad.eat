@@ -39,7 +39,7 @@ from it:
 | Android adaptive foreground / round / monochrome | `app/src/main/res/drawable/ic_launcher_foreground*.xml`, `ic_launcher_monochrome.xml` |
 | Android adaptive shells | `app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml`, `mipmap-anydpi-v33/ic_launcher*.xml` |
 | Android legacy PNGs | `app/src/main/res/mipmap-*/ic_launcher*.png` |
-| Web favicon + PWA | `lovable-ui/public/favicon.ico`, `lovable-ui/public/icon*.png`, `lovable-ui/public/icon.svg` |
+| Web favicon + PWA | `ui/public/favicon.ico`, `ui/public/icon*.png`, `ui/public/icon.svg` |
 | Play Store listing | `assets/brand/nomad-eat-play-icon-512.png` |
 
 The crossed fork/knife compass remains an exploratory/secondary mark only and

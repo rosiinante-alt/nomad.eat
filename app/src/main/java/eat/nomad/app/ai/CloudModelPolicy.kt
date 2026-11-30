@@ -54,4 +54,10 @@ object CloudModelPolicy {
         val raw = (message ?: "").lowercase()
         return raw.contains("max_tokens") || raw.contains("max tokens")
     }
+
+    /** A temporary service-capacity error may succeed on another cloud model. */
+    fun isCapacityFailure(message: String?): Boolean {
+        val raw = (message ?: "").lowercase()
+        return listOf("high demand", "overloaded", "resource_exhausted", "503").any(raw::contains)
+    }
 }

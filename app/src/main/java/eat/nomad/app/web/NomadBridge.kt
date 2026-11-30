@@ -30,7 +30,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * The only door between the Lovable frontend (WebView) and the native
+ * The only door between the web frontend (WebView) and the native
  * capabilities: on-device OCR + AI menu decode, platform TTS with completion
  * events, on-device speech recognition, model status and scan storage.
  *
@@ -38,6 +38,8 @@ import kotlinx.serialization.json.Json
  * touch the UI here without posting to the main thread.
  */
 class NomadBridge(private val activity: MainActivity) {
+
+    private val scanJobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
     private val json = Json { encodeDefaults = false }
     private var webViewRef: java.lang.ref.WeakReference<WebView>? = null
@@ -57,6 +59,11 @@ class NomadBridge(private val activity: MainActivity) {
         // TextToSpeech builds a handler, so it has to be created on the UI
         // thread. Building it on the bridge thread leaves the engine mute.
         activity.runOnUiThread { speaker = runCatching { Graph.orderSpeaker(activity) }.getOrNull() }
+        // A pack that lands after a scan rewrites that menu; the page hears
+        // about it and swaps the English names in place.
+        pipeline.onMenuUpdated = { def -> push("menu-updated", "\"def\":" + json.encodeToString(def)) }
+        // The second menu in a language should never wait for its model.
+        Graph.appScope.launch { runCatching { pipeline.prefetchSavedTranslations() } }
     }
 
     /** Pushes one event to the page; the shim routes it to speech/STT listeners. */
@@ -111,13 +118,28 @@ class NomadBridge(private val activity: MainActivity) {
         android.util.Log.d(TAG, "scan() called: id=$id kind=$kind dataUrl.length=${dataUrl.length}")
         val base64 = dataUrl.substringAfter("base64,", dataUrl)
         android.util.Log.d(TAG, "scan() base64 extracted, length=${base64.length}")
-        Graph.appScope.launch {
+        if (base64.isBlank()) {
+            return json.encodeToString(ScanPipeline.ScanError(ok = false, error = "No photo was captured — choose a photo or try again."))
+        }
+        if (base64.length > MAX_SCAN_BASE64_CHARS) {
+            return json.encodeToString(
+                ScanPipeline.ScanError(ok = false, error = "That image is too large to scan. Choose a smaller photo or crop closer to the menu."),
+            )
+        }
+        val job = Graph.appScope.launch {
             val payload = try {
                 val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
                 android.util.Log.d(TAG, "scan() decoded ${bytes.size} bytes, calling pipeline.scan()")
-                val result = withTimeout(SCAN_TIMEOUT_MS) { pipeline.scan(bytes) }
+                val result = withTimeout(SCAN_TIMEOUT_MS) {
+                    // The page shows what the phone is doing, so a slow OCR is
+                    // "Reading menu…" and not a frozen progress bar.
+                    pipeline.scan(bytes, ScanStages { stage -> push("scan-progress", "\"id\":\"$id\",\"stage\":\"$stage\"") })
+                }
                 android.util.Log.d(TAG, "scan() pipeline returned: ok=${result.ok}")
                 json.encodeToString(result)
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                android.util.Log.w(TAG, "scan() timeout")
+                json.encodeToString(ScanPipeline.ScanError(ok = false, error = "Menu reading timed out. Check your connection and try again."))
             } catch (e: ScanException) {
                 android.util.Log.e(TAG, "scan() ScanException: ${e.message}", e)
                 json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
@@ -125,9 +147,16 @@ class NomadBridge(private val activity: MainActivity) {
                 android.util.Log.e(TAG, "scan failed", e)
                 json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
             }
+            scanJobs.remove(id)
             push("scan-result", "\"id\":\"$id\",\"result\":$payload")
         }
+        scanJobs[id] = job
         return """{"id":"$id","pending":true}"""
+    }
+
+    @JavascriptInterface
+    fun cancelScan(id: String) {
+        scanJobs.remove(id)?.cancel()
     }
 
     /**
@@ -257,6 +286,9 @@ class NomadBridge(private val activity: MainActivity) {
                 for ((index, seg) in segments.withIndex()) {
                     try {
                         android.util.Log.d("NomadBridge", "Playing segment $index: ${seg.local.take(50)}")
+                        // Fire demo-segment BEFORE speaking so highlighting updates while audio plays
+                        push("demo-segment", "\"id\":\"$id\",\"index\":$index")
+
                         val lang = seg.lang.ifBlank { "en" }
                         val ok = try {
                             engine.speak(seg.local, lang, rate = 1.0f, voiceName = "")
@@ -267,7 +299,6 @@ class NomadBridge(private val activity: MainActivity) {
 
                         if (ok) {
                             android.util.Log.d("NomadBridge", "Segment $index played successfully")
-                            push("demo-segment", "\"id\":\"$id\",\"index\":$index")
                         } else {
                             android.util.Log.e("NomadBridge", "Segment $index failed to play")
                             push("demo-error", "\"id\":\"$id\",\"reason\":\"play\",\"index\":$index")
@@ -489,7 +520,6 @@ class NomadBridge(private val activity: MainActivity) {
     }
 
     private val pipeline: ScanPipeline by lazy { ScanPipeline(activity.applicationContext) }
-
     @Serializable
     private data class ModelStatus(val model: String)
 
@@ -504,13 +534,8 @@ class NomadBridge(private val activity: MainActivity) {
 
     private companion object {
         const val TAG = "NomadBridge"
+        const val MAX_SCAN_BASE64_CHARS = 18_000_000
+        const val SCAN_TIMEOUT_MS = 90_000L
 
-        /**
-         * A scan reads a photo, writes it, reads the text and decodes it.
-         * On a fast phone that is seconds; on a slow one it is a minute and
-         * more. The timeout is only a net for a scan that will never end, so
-         * it is generous: the page shows its own progress meanwhile.
-         */
-        const val SCAN_TIMEOUT_MS = 420_000L
     }
 }

@@ -31,7 +31,7 @@ push a state (`ConnectionStatus.set(...)`) without any UI change.
 
 ## Verified
 
-- `:app:testDebugUnitTest` — 42 tests green (order templates, totals, sentence
+- `:app:testDebugUnitTest` — 86 tests green (order templates, totals, sentence
   splitting, badge routing, demo-menu integrity, AI error messages, prompts,
   the offline decoder's generality over 8 menus, the cloud-model policy and the
   naming of a scanned menu).

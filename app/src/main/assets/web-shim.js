@@ -26,6 +26,17 @@
   const voiceListeners = [];
   /** Scans running on the phone, waiting for their "scan-result" event. */
   const pendingScans = new Map();
+  /**
+   * Results that arrived before the page could wait for them.
+   *
+   * A scan of a cached menu, or a photo the phone rejects outright, can answer
+   * inside the very call that started it. Dropping that answer is what leaves
+   * the scan screen waiting forever, so the newest few are held until asked.
+   */
+  const earlyResults = new Map();
+  const MAX_EARLY = 4;
+  /** Listeners for the phone's real scan stages (see window.__nomadScanStage). */
+  const stageListeners = new Set();
 
   window.nomadEvent = (e) => {
     if (!e || typeof e !== "object") return;
@@ -84,9 +95,25 @@
       }
       case "scan-result": {
         const pending = pendingScans.get(e.id);
-        if (!pending) break;
+        if (!pending) {
+          earlyResults.set(e.id, e.result);
+          while (earlyResults.size > MAX_EARLY) earlyResults.delete(earlyResults.keys().next().value);
+          break;
+        }
         pendingScans.delete(e.id);
         pending.resolve(e.result);
+        break;
+      }
+      case "scan-progress": {
+        const stage = e.stage || "reading";
+        stageListeners.forEach((fn) => { try { fn({ id: e.id, stage }); } catch (x) {} });
+        break;
+      }
+      case "menu-updated": {
+        // A language pack landed after the scan: the menu keeps its id and
+        // photo, only the English names change.
+        const evt = new CustomEvent("nomad:menu-updated", { detail: e.def });
+        try { document.dispatchEvent(evt); } catch (x) {}
         break;
       }
       case "demo-start":
@@ -228,28 +255,54 @@
     window.__nomadSetConnection(source === "IN_CLOUD" ? { mode: "cloud" } : { mode: "on-device" });
   }
 
-  window.__nomadDecode = async ({ kind, dataUrl }) => {
-    console.log("[nomad] __nomadDecode called, kind:", kind, "dataUrl length:", dataUrl ? dataUrl.length : 0);
-    let base64 = "";
-    if (dataUrl) {
-      console.log("[nomad] extracting base64 from dataUrl...");
-      base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
-      console.log("[nomad] base64 length:", base64.length);
-    } else {
-      console.error("[nomad] no dataUrl provided!");
+  /**
+   * How long the page waits for the phone before it gives up.
+   *
+   * The phone ends its own scan first, so this only covers a phone that has
+   * stopped answering entirely. It is a backstop, not the normal path: a
+   * traveller must never sit on a screen that quietly waits forever.
+   */
+  // The phone's own scan timeout is 90 s; the page waits exactly as long so a
+  // first scan that has to fetch a translation pack is not thrown away.
+  const SCAN_WAIT_MS = 90_000;
+
+  /** The scan screen subscribes here to show what the phone is doing. */
+  window.__nomadScanStage = (fn) => {
+    if (typeof fn !== "function") return () => {};
+    stageListeners.add(fn);
+    return () => stageListeners.delete(fn);
+  };
+
+  /** The traveller gave up: stop the phone's work and settle every wait. */
+  window.__nomadCancelScans = () => {
+    for (const [id, pending] of Array.from(pendingScans.entries())) {
+      pendingScans.delete(id);
+      call("cancelScan", id);
+      pending.reject(new Error("Scan cancelled."));
     }
+  };
+
+  window.__nomadDecode = async ({ kind, dataUrl }) => {
+    const base64 = dataUrl ? (dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl) : "";
+    if (!base64) throw new Error("No photo was captured — choose a photo or try again.");
     // The scan runs on the phone; this promise settles when the result lands.
-    // The phone ends a lost scan itself, so this wait is only longer than
-    // the phone's own patience.
-    console.log("[nomad] calling native scan bridge...");
     const ack = JSON.parse(call("scan", base64, kind || "camera") || "{}");
-    console.log("[nomad] scan ack:", ack);
-    if (!ack.id) throw new Error("Could not read that menu — try better light and a straighter shot.");
+    if (!ack.id) throw new Error(ack.error || "Could not read that menu — try better light and a straighter shot.");
+    const id = ack.id;
     const res = await new Promise((resolve, reject) => {
+      // The phone may have answered before this line ran.
+      if (earlyResults.has(id)) {
+        const early = earlyResults.get(id);
+        earlyResults.delete(id);
+        resolve(early);
+        return;
+      }
       const timer = setTimeout(() => {
-        if (pendingScans.delete(ack.id)) reject(new Error("That scan took too long — try again in better light."));
-      }, 460000);
-      pendingScans.set(ack.id, {
+        if (!pendingScans.delete(id)) return;
+        call("cancelScan", id);
+        reject(new Error("The menu took too long to read. Move closer and try again."));
+      }, SCAN_WAIT_MS);
+      pendingScans.set(id, {
         resolve: (r) => { clearTimeout(timer); resolve(r); },
         reject: (m) => { clearTimeout(timer); reject(m); },
       });

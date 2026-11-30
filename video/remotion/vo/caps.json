@@ -128,11 +128,11 @@
   {
     "id": "D2",
     "at": 112,
-    "dur": 10.155,
-    "text": "Turn Wi-Fi on: the exact same scan answers from Firebase's cloud model. Nano when it can, cloud when it must. The badge always tells you which.",
+    "dur": 10.167,
+    "text": "Turn Wi-Fi on: the same scan now answers from Firebase's cloud model. Cloud on a real network, Gemini Nano when there isn't. The badge shows which.",
     "file": "vo/sentences/D2.wav",
     "cap": "stills/cap-D2.png",
-    "lines": 5
+    "lines": 6
   },
   {
     "id": "D3",

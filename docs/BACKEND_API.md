@@ -100,7 +100,7 @@ Graph.phraseTranslator.translate("ありがとうございます", "ja", "en")
 
 The AI never invents coordinates. ML Kit gives real line boxes; `MenuAnchorer`
 matches each dish's printed name to those lines and samples the photo's own
-colors behind it (Compose port of the "eye-dropper" idea from the Lovable spec):
+colors behind it (Compose port of the "eye-dropper" idea from the web UI spec):
 
 ```kotlin
 // 1) OCR with geometry
@@ -133,7 +133,7 @@ OrderComposer.SelectedDish(
 
 Style fields we deliberately do NOT ship from the backend: fontFamily/weight/textTransform/
 borderRadius/shadow. Typeface matching can't render on Android without bundling fonts, and shape/
-radius are local design tokens — see docs/LOVABLE_DECISIONS.md.
+radius are local design tokens — see docs/UI_DECISIONS.md.
 
 ---
 

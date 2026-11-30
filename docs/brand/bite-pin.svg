@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <mask id="bite">
+    <rect width="64" height="64" fill="#ffffff"/>
+    <circle cx="47" cy="10" r="8" fill="#000000"/>
+  </mask>
+  <path mask="url(#bite)" d="M32 61 C 22 46 12 38 12 25 A 20 20 0 1 1 52 25 C 52 38 42 46 32 61 Z" fill="#e4572e"/>
+  <circle cx="32" cy="25" r="9" fill="#faf3e6"/>
+  <circle cx="32" cy="25" r="2.6" fill="#e4572e"/>
+</svg>

@@ -22,7 +22,7 @@ JPEG (camera/gallery)
 ## 1. Frontend Initiation
 
 ### File
-- `lovable-ui/src/nomayd/Extras.tsx` (ScanScreen, lines ~180–210)
+- `ui/src/nomayd/Extras.tsx` (ScanScreen, lines ~180–210)
 
 ### Flow
 
@@ -427,7 +427,7 @@ private fun hex(argb: Int): String = String.format("#%06x", 0xFFFFFF and argb)
 ## 7. Final MenuDef JSON Structure
 
 ### File
-- `lovable-ui/src/nomayd/data.ts` (TypeScript definitions)
+- `ui/src/nomayd/data.ts` (TypeScript definitions)
 
 ### ScanPipeline.MenuDef (Kotlin)
 
@@ -487,8 +487,8 @@ data class Variant(
 ## 8. Frontend Registration & Display
 
 ### File
-- `lovable-ui/src/routes/index.tsx` (MenuScreen component)
-- `lovable-ui/src/nomayd/data.ts` (DecodedDish, cartKey utilities)
+- `ui/src/routes/index.tsx` (MenuScreen component)
+- `ui/src/nomayd/data.ts` (DecodedDish, cartKey utilities)
 
 ### Bridge Callback: `window.__nomadRegisterMenu(menu: MenuDef)`
 
@@ -502,7 +502,7 @@ window.__nomadRegisterMenu(res.menu);
 return res.menu.id;
 ```
 
-Triggers Lovable state update:
+Triggers UI state update:
 ```typescript
 <ScanScreen
   onScanned={(id) => {
@@ -672,7 +672,7 @@ Updates top badge (connection.ts) showing which decoder was used.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ Frontend (Lovable React)                                         │
+│ Frontend (React)                                         │
 │                                                                   │
 │  ScanScreen ──(camera/gallery)──→ __nomadDecode()               │
 │                                           ↓ (web-shim.js)       │
@@ -771,10 +771,10 @@ Updates top badge (connection.ts) showing which decoder was used.
 
 | Component | File |
 |-----------|------|
-| **Frontend UI** | `lovable-ui/src/routes/index.tsx` (MenuScreen, DishList, OverlayPill) |
-| **Frontend Data** | `lovable-ui/src/nomayd/data.ts` (DecodedDish, MenuDef, cartKey) |
-| **Frontend ScanScreen** | `lovable-ui/src/nomayd/Extras.tsx` (camera/gallery capture) |
-| **Connection Badge** | `lovable-ui/src/nomayd/connection.ts` (cloud/on-device mode) |
+| **Frontend UI** | `ui/src/routes/index.tsx` (MenuScreen, DishList, OverlayPill) |
+| **Frontend Data** | `ui/src/nomayd/data.ts` (DecodedDish, MenuDef, cartKey) |
+| **Frontend ScanScreen** | `ui/src/nomayd/Extras.tsx` (camera/gallery capture) |
+| **Connection Badge** | `ui/src/nomayd/connection.ts` (cloud/on-device mode) |
 | **Web Shim (Bridge)** | `app/src/main/assets/web-shim.js` (native interop, event router) |
 | **Native Bridge** | `app/src/main/java/eat/nomad/app/web/NomadBridge.kt` (scan entry point) |
 | **Main Pipeline** | `app/src/main/java/eat/nomad/app/web/ScanPipeline.kt` (612 lines, full orchestration) |

@@ -27,7 +27,7 @@ import eat.nomad.app.web.NomadAssetHandler
 import eat.nomad.app.web.NomadBridge
 
 /**
- * The app shell: a WebView hosting the Lovable frontend, byte-for-byte, with
+ * The app shell: a WebView hosting the web frontend, byte-for-byte, with
  * the native capabilities (camera OCR, AI decode, speech) behind the
  * `Nomad` JavaScript bridge. All UI lives in the web layer; this class only
  * wires the platform seams (permissions, file picker, asset serving).

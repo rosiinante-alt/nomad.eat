@@ -1,0 +1,16 @@
+Suggested captions, in upload order (all files are 1800x1200, true 3:2, JPG, under 250 KB)
+
+01-hero-wordmark.jpg              nomad.eat — read any menu, order out loud, even offline.
+02-original-and-translated.jpg    The original menu, then the English translation.
+03-every-dish-a-button.jpg         Every dish is its own button — tick what you want.
+04-order-out-loud-spanish.jpg      Your phone orders out loud in Spanish, highlighting the words as it speaks.
+05-japanese-and-french.jpg         Same one tap in Japanese and French, with native counters.
+06-allergies-and-waiter-view.jpg   Allergies set once, then spoken in the order and shown to the waiter.
+07-travel-pack-and-journal.jpg     Download a country pack before you fly; menus stay in the journal.
+08-firebase-gateway.jpg            One gateway: OCR on the phone, Gemini Nano on-device, Firebase AI Logic in the cloud.
+09-code-and-offline-ai.jpg         The offline path: InferenceMode.ONLY_ON_DEVICE in HybridAi.kt.
+10-stats.jpg                       1.4B travelers a year. 59 languages offline. $200 phones, zero bars.
+11-end-card.jpg                    Open source, Apache 2.0, built with Firebase AI Logic.
+
+Source: frames from video/nomad-eat-launch-2026.mp4 (your own film), laid out on the brand cream paper.
+Rebuild with: bash build-gallery.sh

@@ -4,7 +4,7 @@ import {BRAND, FONT, MONO, SIZE} from '../brand';
 
 const STEPS = [
   {title: 'ML Kit OCR', sub: '4 scripts · on-device'},
-  {title: 'Gemini Nano → cloud', sub: 'InferenceMode.PREFER_ON_DEVICE', accent: true},
+  {title: 'Firebase AI Logic', sub: 'cloud online · Nano offline', accent: true},
   {title: 'Room journal', sub: 'scans survive restart'},
   {title: 'TTS + STT', sub: 'speaks & hears · on-device'},
 ];

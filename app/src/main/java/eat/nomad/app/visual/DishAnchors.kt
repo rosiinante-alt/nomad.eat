@@ -12,7 +12,7 @@ import eat.nomad.app.ocr.OcrResult
  * photo so the UI can render translated pills in-place, styled to blend with
  * the printed menu.
  *
- * Design decision (deliberate difference from the Lovable/React proposal):
+ * Design decision (deliberate difference from the original web mock-up):
  *  - Coordinates come from ML Kit's per-line bounding boxes, NOT from the AI
  *    (the decoder sees text, never the image — asking a model for x/y would
  *    hallucinate and waste Nano tokens).
@@ -99,12 +99,49 @@ object ColorSampler {
 /** Matches each dish's printed name to OCR line boxes and samples its colors. */
 class MenuAnchorer {
 
+    /** Android diagnostics are enabled in-app and disabled by JVM replay tests. */
+    var loggingEnabled = true
+
+    private fun log(message: String) {
+        if (loggingEnabled) runCatching { android.util.Log.d("MenuAnchorer", message) }
+    }
+
     /**
      * Public hooks for pipelines (the WebView bridge) that match one name at a
      * time instead of anchoring a whole decoded menu in one pass.
      */
     fun match(localName: String, ocr: OcrResult, taken: Set<Int>): List<Int>? =
         matchLines(localName, ocr.lines, taken).ifEmpty { null }
+
+    /** Match a decoded name to individual OCR word boxes, preserving its exact printed extent. */
+    fun matchWords(localName: String, ocr: OcrResult): Rect? {
+        val target = normalize(localName)
+        if (target.isEmpty()) return null
+        // Never cross OCR line boundaries: adjacent menu rows are separate
+        // printed entries even when their bounding boxes overlap horizontally.
+        var best: List<android.graphics.Rect> = emptyList()
+        var bestScore = 0f
+        for (line in ocr.lines) {
+            val words = line.words.filter { normalize(it.text).isNotEmpty() }.sortedBy { it.box.left }
+            for (start in words.indices) {
+                var joined = ""
+                for (end in start until minOf(words.size, start + 10)) {
+                    joined += normalize(words[end].text)
+                    if (target.contains(joined) && joined.length >= 3) {
+                        val score = joined.length.toFloat() / target.length
+                        if (score > bestScore) {
+                            bestScore = score
+                            best = words.subList(start, end + 1).map { it.box }
+                        }
+                    }
+                    if (!target.contains(joined) && !joined.contains(target)) break
+                }
+            }
+        }
+        if (best.isEmpty()) return null
+        return Rect(best.minOf { it.left }, best.minOf { it.top },
+            best.maxOf { it.right }, best.maxOf { it.bottom })
+    }
 
     fun sampleStyle(bitmap: Bitmap, region: Rect): StyleProfile = ColorSampler.sample(bitmap, inflate(region, bitmap))
 
@@ -140,16 +177,41 @@ class MenuAnchorer {
     /** Exact/substring match first, then char-set similarity as fallback. */
     private fun matchLines(localName: String, lines: List<OcrLine>, taken: Set<Int>): List<Int> {
         val needle = normalize(localName)
-        if (needle.isEmpty()) return emptyList()
+        if (needle.isEmpty()) {
+            log("matchLines: empty needle after normalize('$localName')")
+            return emptyList()
+        }
         val exact = lines.indices.filter { i ->
             i !in taken && normalize(lines[i].text).contains(needle)
         }
-        if (exact.isNotEmpty()) return listOf(exact.minBy { lines[it].text.length })
+        if (exact.isNotEmpty()) {
+            log("matchLines: exact match for '$localName' (needle='$needle') -> line ${exact.minBy { lines[it].text.length }}")
+            return listOf(exact.minBy { lines[it].text.length })
+        }
 
-        val fuzzy = lines.indices.filter { i ->
-            i !in taken && similarity(normalize(lines[i].text), needle) >= 0.55f
-        }.sortedByDescending { similarity(normalize(lines[it].text), needle) }
-        return fuzzy.take(1)
+        val candidates = lines.indices.filter { i -> i !in taken }
+        val fuzzyScores = candidates.associate { i ->
+            val score = similarity(normalize(lines[i].text), needle)
+            i to score
+        }
+        log("matchLines: no exact match for '$localName' (needle='$needle')")
+        log("  checking ${candidates.size} available lines for fuzzy match (threshold=0.55):")
+        fuzzyScores.forEach { (i, score) ->
+            if (score >= 0.55f) {
+                log("    line $i: score=${"%.2f".format(score)} text='${lines[i].text}'")
+            }
+        }
+
+        val fuzzy = fuzzyScores.filter { it.value >= 0.55f }
+            .toList()
+            .sortedByDescending { it.second }
+            .map { it.first }
+        if (fuzzy.isNotEmpty()) {
+            log("  -> matched line ${fuzzy.first()} with score=${"%.2f".format(fuzzyScores[fuzzy.first()]!!)}")
+            return fuzzy.take(1)
+        }
+        log("  -> NO MATCH (best score: ${"%.2f".format(fuzzyScores.values.maxOrNull() ?: 0f)})")
+        return emptyList()
     }
 
     private fun normalize(s: String) = s.replace(Regex("[\\s\\p{Punct}]"), "").lowercase()

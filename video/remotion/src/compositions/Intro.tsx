@@ -1,6 +1,7 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {BRAND, FONT, SIZE} from '../brand';
+import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {BRAND, FONT} from '../brand';
+import {IMG, RATIO} from '../assets';
 
 // Beat A GFX: wordmark snap-in (script 0:03–0:07).
 export const Intro: React.FC = () => {
@@ -12,44 +13,31 @@ export const Intro: React.FC = () => {
 
   return (
     <AbsoluteFill style={{backgroundColor: BRAND.pine, justifyContent: 'center', alignItems: 'center'}}>
-      <div
+      <Img
+        src={IMG.appIcon}
         style={{
           width: 320,
           height: 320,
           borderRadius: 160,
-          border: `6px solid ${BRAND.gold}`,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
           transform: `scale(${interpolate(pop, [0, 1], [0.6, 1])})`,
-          fontFamily: FONT,
-          fontSize: 150,
-          fontWeight: 800,
-          color: BRAND.gold,
         }}
-      >
-        n
-      </div>
-      <div
+      />
+      <Img
+        src={IMG.wordmarkCream}
         style={{
-          fontFamily: FONT,
-          fontSize: 110,
-          fontWeight: 700,
-          color: BRAND.cream,
-          marginTop: 60,
-          letterSpacing: -2,
+          width: 860,
+          height: 860 * RATIO.wordmark,
+          marginTop: 70,
           opacity: wordIn,
           transform: `translateY(${interpolate(wordIn, [0, 1], [30, 0])}px)`,
         }}
-      >
-        nomad<span style={{color: BRAND.gold}}>.</span>eat
-      </div>
+      />
       <div
         style={{
           fontFamily: FONT,
           fontSize: 44,
           color: BRAND.goldSoft,
-          marginTop: 28,
+          marginTop: 40,
           opacity: tagOpacity,
           textAlign: 'center',
           maxWidth: 800,

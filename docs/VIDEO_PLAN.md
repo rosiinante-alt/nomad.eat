@@ -29,7 +29,7 @@ Why first: the video is only footage — if the app misbehaves on the demo devic
 
 ```bash
 # 0.1  Web UI → WebView bundle (the APK embeds this)
-cd lovable-ui && npm run build
+cd web-ui && npm run build
 
 # 0.2  Confirm the bundle actually landed where the WebView loads it
 ls -la ../app/src/main/assets/web/index.html   # expect today's date
@@ -42,7 +42,7 @@ export PATH=$PATH:~/Library/Android/sdk/platform-tools
 adb -s RZCX21GFMXR install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**Skip 0.2–0.4 if nothing in `lovable-ui/src` changed since the current install** — check with `git status`. The device already runs a build from today 07:55 (HEAD = commit `0a881b1`, 07:39), so the likely answer is "only reinstall if the web bundle is stale."
+**Skip 0.2–0.4 if nothing in `ui/src` changed since the current install** — check with `git status`. The device already runs a build from today 07:55 (HEAD = commit `0a881b1`, 07:39), so the likely answer is "only reinstall if the web bundle is stale."
 
 Then the five acceptance gates, in order (each is cheap; stop and fix on failure):
 
@@ -59,7 +59,7 @@ Then the five acceptance gates, in order (each is cheap; stop and fix on failure
 On "skills/extensions/templates": there is no video skill in this harness (I checked the tool catalog — browser/opencode/report only), so we own the template layer. It lands as code, versioned, re-renderable — better than an After Effects template you'd hand-tweak under deadline:
 
 ```
-video/                        # new, additive — nothing in app/ or lovable-ui/ touched
+video/                        # new, additive — nothing in app/ or ui/ touched
 ├── remotion/                 # code-driven video = our template kit (React → MP4)
 │   ├── compositions/         # Intro, Scan, Voice, Hybrid, Impact, Outro (one per beat)
 │   └── components/           # BadgeChip, ArchStrip (vertical), CodeFlash, StatCards,
@@ -93,7 +93,7 @@ Shot list, device state, and scripted waiter line: **VIDEO_SCRIPT.md §8**. Rule
 ## P4 — Publish & submit (~2h)
 
 1. Upload to YouTube as **Public** (title: *"nomad.eat — order any menu, out loud, offline — Firebase Hybrid AI Hackathon"*). Optionally upload `video/remotion/vo/captions.srt` as the caption track.
-2. Devpost entry: paste description (I draft), repo `github.com/rosiinante-alt/nomayd`, video link. Entry must state it was built fresh during the contest window (commits Nov 20–30) and name the Apache-2.0 license.
+2. Devpost entry: paste description (I draft), repo `github.com/rosiinante-alt/nomad.eat`, video link. Entry must state it was built fresh during the contest window (commits Nov 20–30) and name the Apache-2.0 license.
 3. Submit by **Mon 11:00 PT**. Keep the Devpost "edit submission" window in mind — submit early, polish after if the portal allows.
 
 ## Risk register
@@ -105,4 +105,4 @@ Shot list, device state, and scripted waiter line: **VIDEO_SCRIPT.md §8**. Rule
 | VO pace overruns beats | Medium | Montage is the shock absorber; cut silences, never features |
 | YouTube processing delay at deadline | Low | Upload ≥ 60 min before deadline |
 | Scope creep (re-record, re-render loops) | Medium | Two-take rule in P2; one review round in P3 |
-| Accidentally broke Lovable-managed zone | Low | Everything I create is additive: `docs/`, `video/` only |
+| Accidentally broke the UI zone | Low | Everything I create is additive: `docs/`, `video/` only |

@@ -1,8 +1,9 @@
 # Firebase setup — what only you can do (Day 1)
 
-The project ships with a **dummy `app/google-services.json`** so it compiles
-before this is done. On-device features work without a real config; cloud
-fallback needs it. Follow these steps in order, then drop the real file in.
+The project ships with **`app/google-services.example.json`** so a fresh clone
+compiles before this is done. Copy it to `app/google-services.json` (git-ignored)
+and paste your console values. On-device features work without a real config;
+cloud fallback needs it. Follow these steps in order, then drop the real file in.
 
 ## 1. Create the Firebase project
 
@@ -21,9 +22,9 @@ fallback needs it. Follow these steps in order, then drop the real file in.
 3. App nickname: `nomad.eat`. Debug signing certificate: leave empty.
 4. Click **Register app**.
 5. On the "Download config file" step, click **Download google-services.json**.
-6. Replace the dummy file: copy it to `app/google-services.json` in this repo
-   (overwrite). Do **not** commit the real one — it's git-ignored territory;
-   decide per your repo policy.
+6. Copy it to `app/google-services.json` in this repo (overwrite the example
+   copy). Do **not** commit the real one — `app/google-services.json` is
+   git-ignored, and the example file stays in the repo.
 
 ## 3. Enable Firebase AI Logic (hybrid AI)
 
@@ -108,8 +109,8 @@ Two failures happen after the token is registered, and they look alike:
   same photo comes from the on-device decoder.
 - `RequestTimeoutException: The request failed to complete in the allotted
   time` — the model was still writing when the request gave up. The app asks
-  the cloud for `HybridAi.REQUEST_TIMEOUT` (5 minutes) instead of the SDK's
-  default of three, so a long menu on a slow phone still arrives.
+  the cloud for `HybridAi.REQUEST_TIMEOUT` (12 seconds) so an unreachable
+  backend cannot hold the scan screen for several minutes.
 
 ## 5. Your test device (for the offline/on-device story)
 

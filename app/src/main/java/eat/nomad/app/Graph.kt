@@ -1,6 +1,8 @@
 package eat.nomad.app
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.room.Room
 import eat.nomad.app.ai.MenuDecoder
 import eat.nomad.app.ai.OnDeviceModel
@@ -8,6 +10,7 @@ import eat.nomad.app.ai.OrderComposer
 import eat.nomad.app.ai.ReplyInterpreter
 import eat.nomad.app.data.MenuDao
 import eat.nomad.app.data.NomadEatDatabase
+import eat.nomad.app.ocr.ArabicTextRecognizer
 import eat.nomad.app.ocr.MenuTextRecognizer
 import eat.nomad.app.speech.OrderSpeaker
 import eat.nomad.app.speech.WaiterListener
@@ -42,10 +45,21 @@ object Graph {
     val ocr = MenuTextRecognizer()
     val phraseTranslator = PhraseTranslator()
 
+    /** Arabic-script OCR (Tesseract) — ML Kit has no Arabic model. */
+    val arabicOcr: ArabicTextRecognizer by lazy { ArabicTextRecognizer(appContext) }
+
     private var speaker: OrderSpeaker? = null
     private var listener: WaiterListener? = null
 
     private lateinit var appContext: Context
+
+    fun hasValidatedInternet(): Boolean = runCatching {
+        val manager = appContext.getSystemService(ConnectivityManager::class.java)
+        val network = manager.activeNetwork ?: return false
+        val caps = manager.getNetworkCapabilities(network) ?: return false
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }.getOrDefault(false)
 
     fun init(context: Context) {
         appContext = context.applicationContext

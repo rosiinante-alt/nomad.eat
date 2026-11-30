@@ -1,42 +1,34 @@
 import React from 'react';
-import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {BRAND, FONT, SIZE} from '../brand';
+import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {BRAND} from '../brand';
+import {IMG, RATIO} from '../assets';
 
 const CARDS = [
-  {big: '1.4B', small: 'people travel every year'},
-  {big: '59', small: 'languages, translated offline'},
-  {big: '$200', small: 'the phone it runs on · airplane mode'},
+  {src: IMG.stat14b, key: '1.4b'},
+  {src: IMG.stat59, key: '59'},
+  {src: IMG.stat200, key: '200'},
 ];
 
 // Beat E GFX: impact stat cards (script 2:20–2:30).
+// The card art (pine + gold border + numeral) comes from video/assets/stats.
 export const StatCards: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
 
   return (
-    <AbsoluteFill style={{backgroundColor: BRAND.pine, justifyContent: 'center', alignItems: 'center', gap: 90, paddingBottom: 520}}>
+    <AbsoluteFill style={{backgroundColor: BRAND.pine, justifyContent: 'center', alignItems: 'center', gap: 70, paddingBottom: 460}}>
       {CARDS.map((c, i) => {
         const inAt = i * 40 + 6;
         const s0 = spring({frame: frame - inAt, fps, config: {damping: 13}});
         return (
           <div
-            key={c.big}
+            key={c.key}
             style={{
-              width: 880,
-              padding: '56px 64px',
-              borderRadius: 40,
-              border: `4px solid ${BRAND.gold}`,
-              backgroundColor: 'rgba(244,238,226,0.06)',
               opacity: s0,
               transform: `translateY(${interpolate(s0, [0, 1], [80, 0])}px)`,
             }}
           >
-            <div style={{fontFamily: FONT, fontSize: 130, fontWeight: 800, color: BRAND.gold, lineHeight: 1}}>
-              {c.big}
-            </div>
-            <div style={{fontFamily: FONT, fontSize: 46, color: BRAND.cream, marginTop: 16}}>
-              {c.small}
-            </div>
+            <Img src={c.src} style={{width: 880, height: 880 * RATIO.stat}} />
           </div>
         );
       })}

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,30 +8,52 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// Release signing is optional. A fresh clone must be able to build and run the
+// debug app without the author's private keystore, so the signing config is
+// only created when the values are present. Put them in local.properties
+// (git-ignored) or export them:
+//
+//   nomad.keystore=/abs/path/to/release.keystore   NOMAD_KEYSTORE
+//   nomad.keystorePassword=…                       NOMAD_KEYSTORE_PASSWORD
+//   nomad.keyAlias=…                               NOMAD_KEY_ALIAS
+//   nomad.keyPassword=…                            NOMAD_KEY_PASSWORD
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun signingValue(property: String, env: String): String? =
+    (localProperties.getProperty(property) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = signingValue("nomad.keystore", "NOMAD_KEYSTORE")
+val releaseSigningAvailable = releaseStorePath != null && file(releaseStorePath).exists()
+
 android {
     namespace = "eat.nomad.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.nomadeat"   // simplified package name for Samsung TTS compatibility
+        applicationId = "eat.nomad"
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 18
+        versionName = "0.2.11"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("/Users/rosinante/.android/nomad_release.keystore")
-            storePassword = "nomad_release"
-            keyAlias = "nomad_release"
-            keyPassword = "nomad_release"
+        if (releaseSigningAvailable) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = signingValue("nomad.keystorePassword", "NOMAD_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("nomad.keyAlias", "NOMAD_KEY_ALIAS")
+                keyPassword = signingValue("nomad.keyPassword", "NOMAD_KEY_PASSWORD")
+            }
         }
     }
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseSigningAvailable) signingConfig = signingConfigs.getByName("release")
         }
         release {
             isMinifyEnabled = false
@@ -37,7 +61,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            if (releaseSigningAvailable) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -82,6 +106,8 @@ dependencies {
     implementation(libs.mlkit.text.recognition.japanese)
     implementation(libs.mlkit.text.recognition.korean)
     implementation(libs.mlkit.text.recognition.chinese)
+    // ML Kit has no Arabic model: Tesseract reads Arabic-script menus offline.
+    implementation(libs.tesseract4android)
     implementation(libs.mlkit.translate)
 
     // Firebase AI Logic — hybrid (on-device Gemini Nano + cloud fallback)
@@ -93,8 +119,11 @@ dependencies {
 
     // WebView shell: secure-origin asset serving + document-start JS injection
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
 
 tasks.withType<Test>().configureEach {

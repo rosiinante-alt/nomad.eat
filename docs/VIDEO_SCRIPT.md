@@ -122,7 +122,7 @@ Notation: **VO** = narration (verbatim, record exactly this), **GFX** = generate
 
 | In–Out | Shot | VO (verbatim) | App/GFX |
 |---|---|---|---|
-| 2:38–2:47 | GFX: end card, monogram + wordmark | "Open source, Apache two. nomad.eat — read it, fork it, order anything." | GFX: `github.com/rosiinante-alt/nomayd` |
+| 2:38–2:47 | GFX: end card, monogram + wordmark | "Open source, Apache two. nomad.eat — read it, fork it, order anything." | GFX: `github.com/rosiinante-alt/nomad.eat` |
 | 2:47–2:55 | Same card, line settles | "Built with Firebase AI Logic." | GFX: `Built with Firebase AI Logic · #BuildHybridAI` |
 
 **Word count:** 26. Card holds 8s — readable, then fade.
@@ -167,7 +167,7 @@ Observability surfaced to Settings UI (`OnDeviceModel`): `checkStatus()` → Ava
 
 ## 7. Demo menus — which one, where, why
 
-The app ships with 9 real photographed menus (pre-decoded in `lovable-ui/src/nomayd/menus.ts` + `menus-more.ts`). The camera scan in Beat B is the *live pipeline* (OCR → decode); the others prove generalization.
+The app ships with 9 real photographed menus (pre-decoded in `ui/src/nomayd/menus.ts` + `menus-more.ts`). The camera scan in Beat B is the *live pipeline* (OCR → decode); the others prove generalization.
 
 | Menu | Lang | Use in video | Notes |
 |---|---|---|---|

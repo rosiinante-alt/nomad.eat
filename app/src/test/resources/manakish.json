@@ -1,0 +1,898 @@
+{
+    "lines": [
+        {
+            "text": "مركروتة بشاميل كبير_ 300",
+            "box": {
+                "left": 132,
+                "top": 389,
+                "right": 277,
+                "bottom": 405
+            },
+            "words": [
+                {
+                    "text": "مركروتة",
+                    "box": {
+                        "left": 236,
+                        "top": 389,
+                        "right": 277,
+                        "bottom": 405
+                    }
+                },
+                {
+                    "text": "بشاميل",
+                    "box": {
+                        "left": 200,
+                        "top": 391,
+                        "right": 231,
+                        "bottom": 405
+                    }
+                },
+                {
+                    "text": "كبير_",
+                    "box": {
+                        "left": 156,
+                        "top": 389,
+                        "right": 195,
+                        "bottom": 405
+                    }
+                },
+                {
+                    "text": "300",
+                    "box": {
+                        "left": 132,
+                        "top": 394,
+                        "right": 153,
+                        "bottom": 403
+                    }
+                }
+            ]
+        },
+        {
+            "text": "مكرونة بشاميل ‎pio‏ 200",
+            "box": {
+                "left": 132,
+                "top": 418,
+                "right": 277,
+                "bottom": 435
+            },
+            "words": [
+                {
+                    "text": "مكرونة",
+                    "box": {
+                        "left": 244,
+                        "top": 418,
+                        "right": 277,
+                        "bottom": 435
+                    }
+                },
+                {
+                    "text": "بشاميل",
+                    "box": {
+                        "left": 208,
+                        "top": 421,
+                        "right": 239,
+                        "bottom": 435
+                    }
+                },
+                {
+                    "text": "‎pio‏",
+                    "box": {
+                        "left": 178,
+                        "top": 421,
+                        "right": 203,
+                        "bottom": 435
+                    }
+                },
+                {
+                    "text": "200",
+                    "box": {
+                        "left": 132,
+                        "top": 422,
+                        "right": 153,
+                        "bottom": 432
+                    }
+                }
+            ]
+        },
+        {
+            "text": "222200 محشي 4 قطع 300",
+            "box": {
+                "left": 132,
+                "top": 442,
+                "right": 456,
+                "bottom": 473
+            },
+            "words": [
+                {
+                    "text": "222200",
+                    "box": {
+                        "left": 363,
+                        "top": 451,
+                        "right": 456,
+                        "bottom": 473
+                    }
+                },
+                {
+                    "text": "محشي",
+                    "box": {
+                        "left": 250,
+                        "top": 442,
+                        "right": 279,
+                        "bottom": 467
+                    }
+                },
+                {
+                    "text": "4",
+                    "box": {
+                        "left": 237,
+                        "top": 449,
+                        "right": 243,
+                        "bottom": 459
+                    }
+                },
+                {
+                    "text": "قطع",
+                    "box": {
+                        "left": 209,
+                        "top": 442,
+                        "right": 232,
+                        "bottom": 467
+                    }
+                },
+                {
+                    "text": "300",
+                    "box": {
+                        "left": 132,
+                        "top": 449,
+                        "right": 154,
+                        "bottom": 459
+                    }
+                }
+            ]
+        },
+        {
+            "text": "‎ee‏ طلب فقيس 200",
+            "box": {
+                "left": 132,
+                "top": 465,
+                "right": 448,
+                "bottom": 491
+            },
+            "words": [
+                {
+                    "text": "‎ee‏",
+                    "box": {
+                        "left": 384,
+                        "top": 473,
+                        "right": 448,
+                        "bottom": 478
+                    }
+                },
+                {
+                    "text": "طلب",
+                    "box": {
+                        "left": 260,
+                        "top": 465,
+                        "right": 280,
+                        "bottom": 491
+                    }
+                },
+                {
+                    "text": "فقيس",
+                    "box": {
+                        "left": 224,
+                        "top": 465,
+                        "right": 254,
+                        "bottom": 491
+                    }
+                },
+                {
+                    "text": "200",
+                    "box": {
+                        "left": 132,
+                        "top": 475,
+                        "right": 154,
+                        "bottom": 485
+                    }
+                }
+            ]
+        },
+        {
+            "text": "قطيرة كلزوتي هوت دوق 250",
+            "box": {
+                "left": 320,
+                "top": 495,
+                "right": 504,
+                "bottom": 519
+            },
+            "words": [
+                {
+                    "text": "قطيرة",
+                    "box": {
+                        "left": 476,
+                        "top": 499,
+                        "right": 504,
+                        "bottom": 513
+                    }
+                },
+                {
+                    "text": "كلزوتي",
+                    "box": {
+                        "left": 438,
+                        "top": 495,
+                        "right": 472,
+                        "bottom": 519
+                    }
+                },
+                {
+                    "text": "هوت",
+                    "box": {
+                        "left": 413,
+                        "top": 495,
+                        "right": 433,
+                        "bottom": 519
+                    }
+                },
+                {
+                    "text": "دوق",
+                    "box": {
+                        "left": 384,
+                        "top": 501,
+                        "right": 402,
+                        "bottom": 513
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 320,
+                        "top": 504,
+                        "right": 341,
+                        "bottom": 514
+                    }
+                }
+            ]
+        },
+        {
+            "text": "قطيرة كلزوتي قراخ 250 527",
+            "box": {
+                "left": 213,
+                "top": 523,
+                "right": 505,
+                "bottom": 547
+            },
+            "words": [
+                {
+                    "text": "قطيرة",
+                    "box": {
+                        "left": 477,
+                        "top": 531,
+                        "right": 505,
+                        "bottom": 544
+                    }
+                },
+                {
+                    "text": "كلزوتي",
+                    "box": {
+                        "left": 440,
+                        "top": 529,
+                        "right": 472,
+                        "bottom": 547
+                    }
+                },
+                {
+                    "text": "قراخ",
+                    "box": {
+                        "left": 411,
+                        "top": 531,
+                        "right": 435,
+                        "bottom": 545
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 320,
+                        "top": 535,
+                        "right": 341,
+                        "bottom": 544
+                    }
+                },
+                {
+                    "text": "527",
+                    "box": {
+                        "left": 213,
+                        "top": 523,
+                        "right": 251,
+                        "bottom": 544
+                    }
+                }
+            ]
+        },
+        {
+            "text": "قطيرة كلزوني ‎band‏ 250 كبلة شوكولائة 200",
+            "box": {
+                "left": 133,
+                "top": 551,
+                "right": 505,
+                "bottom": 581
+            },
+            "words": [
+                {
+                    "text": "قطيرة",
+                    "box": {
+                        "left": 477,
+                        "top": 562,
+                        "right": 505,
+                        "bottom": 576
+                    }
+                },
+                {
+                    "text": "كلزوني",
+                    "box": {
+                        "left": 440,
+                        "top": 551,
+                        "right": 472,
+                        "bottom": 581
+                    }
+                },
+                {
+                    "text": "‎band‏",
+                    "box": {
+                        "left": 406,
+                        "top": 551,
+                        "right": 432,
+                        "bottom": 581
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 320,
+                        "top": 552,
+                        "right": 341,
+                        "bottom": 579
+                    }
+                },
+                {
+                    "text": "كبلة",
+                    "box": {
+                        "left": 256,
+                        "top": 552,
+                        "right": 281,
+                        "bottom": 579
+                    }
+                },
+                {
+                    "text": "شوكولائة",
+                    "box": {
+                        "left": 204,
+                        "top": 552,
+                        "right": 251,
+                        "bottom": 579
+                    }
+                },
+                {
+                    "text": "200",
+                    "box": {
+                        "left": 133,
+                        "top": 562,
+                        "right": 154,
+                        "bottom": 573
+                    }
+                }
+            ]
+        },
+        {
+            "text": "قطيرة كلزوتي جبنة و ‎MBS‏ 250 كب كبك 10 250 ‎ghd‏",
+            "box": {
+                "left": 132,
+                "top": 585,
+                "right": 507,
+                "bottom": 611
+            },
+            "words": [
+                {
+                    "text": "قطيرة",
+                    "box": {
+                        "left": 477,
+                        "top": 585,
+                        "right": 507,
+                        "bottom": 611
+                    }
+                },
+                {
+                    "text": "كلزوتي",
+                    "box": {
+                        "left": 440,
+                        "top": 585,
+                        "right": 473,
+                        "bottom": 611
+                    }
+                },
+                {
+                    "text": "جبنة",
+                    "box": {
+                        "left": 411,
+                        "top": 585,
+                        "right": 434,
+                        "bottom": 611
+                    }
+                },
+                {
+                    "text": "و",
+                    "box": {
+                        "left": 400,
+                        "top": 597,
+                        "right": 405,
+                        "bottom": 606
+                    }
+                },
+                {
+                    "text": "‎MBS‏",
+                    "box": {
+                        "left": 372,
+                        "top": 585,
+                        "right": 392,
+                        "bottom": 611
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 321,
+                        "top": 585,
+                        "right": 346,
+                        "bottom": 611
+                    }
+                },
+                {
+                    "text": "كب",
+                    "box": {
+                        "left": 265,
+                        "top": 586,
+                        "right": 281,
+                        "bottom": 608
+                    }
+                },
+                {
+                    "text": "كبك",
+                    "box": {
+                        "left": 230,
+                        "top": 589,
+                        "right": 278,
+                        "bottom": 605
+                    }
+                },
+                {
+                    "text": "10",
+                    "box": {
+                        "left": 213,
+                        "top": 592,
+                        "right": 226,
+                        "bottom": 601
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 132,
+                        "top": 591,
+                        "right": 206,
+                        "bottom": 605
+                    }
+                },
+                {
+                    "text": "‎ghd‏",
+                    "box": {
+                        "left": 186,
+                        "top": 591,
+                        "right": 205,
+                        "bottom": 605
+                    }
+                }
+            ]
+        },
+        {
+            "text": "فظيرة كلزوني مناقيغ 300 علية نحل ‎a‏",
+            "box": {
+                "left": 132,
+                "top": 613,
+                "right": 506,
+                "bottom": 643
+            },
+            "words": [
+                {
+                    "text": "فظيرة",
+                    "box": {
+                        "left": 478,
+                        "top": 623,
+                        "right": 506,
+                        "bottom": 637
+                    }
+                },
+                {
+                    "text": "كلزوني",
+                    "box": {
+                        "left": 440,
+                        "top": 621,
+                        "right": 473,
+                        "bottom": 639
+                    }
+                },
+                {
+                    "text": "مناقيغ",
+                    "box": {
+                        "left": 344,
+                        "top": 623,
+                        "right": 435,
+                        "bottom": 636
+                    }
+                },
+                {
+                    "text": "300",
+                    "box": {
+                        "left": 322,
+                        "top": 613,
+                        "right": 346,
+                        "bottom": 643
+                    }
+                },
+                {
+                    "text": "علية",
+                    "box": {
+                        "left": 255,
+                        "top": 613,
+                        "right": 284,
+                        "bottom": 643
+                    }
+                },
+                {
+                    "text": "نحل",
+                    "box": {
+                        "left": 227,
+                        "top": 613,
+                        "right": 250,
+                        "bottom": 643
+                    }
+                },
+                {
+                    "text": "‎a‏",
+                    "box": {
+                        "left": 132,
+                        "top": 622,
+                        "right": 154,
+                        "bottom": 632
+                    }
+                }
+            ]
+        },
+        {
+            "text": "‏قطاير 10 ‎gh‏ 250 زلابية ‎Sig‏ 250",
+            "box": {
+                "left": 134,
+                "top": 644,
+                "right": 505,
+                "bottom": 672
+            },
+            "words": [
+                {
+                    "text": "‏قطاير",
+                    "box": {
+                        "left": 480,
+                        "top": 651,
+                        "right": 505,
+                        "bottom": 665
+                    }
+                },
+                {
+                    "text": "10",
+                    "box": {
+                        "left": 461,
+                        "top": 651,
+                        "right": 475,
+                        "bottom": 662
+                    }
+                },
+                {
+                    "text": "‎gh‏",
+                    "box": {
+                        "left": 437,
+                        "top": 651,
+                        "right": 456,
+                        "bottom": 666
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 320,
+                        "top": 644,
+                        "right": 345,
+                        "bottom": 669
+                    }
+                },
+                {
+                    "text": "زلابية",
+                    "box": {
+                        "left": 248,
+                        "top": 648,
+                        "right": 278,
+                        "bottom": 662
+                    }
+                },
+                {
+                    "text": "‎Sig‏",
+                    "box": {
+                        "left": 219,
+                        "top": 649,
+                        "right": 243,
+                        "bottom": 662
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 134,
+                        "top": 647,
+                        "right": 155,
+                        "bottom": 672
+                    }
+                }
+            ]
+        },
+        {
+            "text": "سميوسة لحمة و جينة 10 250 قطيرة كلزوتي خلوة 250",
+            "box": {
+                "left": 133,
+                "top": 670,
+                "right": 509,
+                "bottom": 699
+            },
+            "words": [
+                {
+                    "text": "سميوسة",
+                    "box": {
+                        "left": 470,
+                        "top": 670,
+                        "right": 509,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "لحمة",
+                    "box": {
+                        "left": 440,
+                        "top": 670,
+                        "right": 466,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "و",
+                    "box": {
+                        "left": 429,
+                        "top": 681,
+                        "right": 433,
+                        "bottom": 691
+                    }
+                },
+                {
+                    "text": "جينة",
+                    "box": {
+                        "left": 400,
+                        "top": 670,
+                        "right": 422,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "10",
+                    "box": {
+                        "left": 381,
+                        "top": 677,
+                        "right": 392,
+                        "bottom": 687
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 319,
+                        "top": 679,
+                        "right": 340,
+                        "bottom": 689
+                    }
+                },
+                {
+                    "text": "قطيرة",
+                    "box": {
+                        "left": 251,
+                        "top": 670,
+                        "right": 282,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "كلزوتي",
+                    "box": {
+                        "left": 213,
+                        "top": 670,
+                        "right": 245,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "خلوة",
+                    "box": {
+                        "left": 185,
+                        "top": 670,
+                        "right": 208,
+                        "bottom": 699
+                    }
+                },
+                {
+                    "text": "250",
+                    "box": {
+                        "left": 133,
+                        "top": 670,
+                        "right": 154,
+                        "bottom": 699
+                    }
+                }
+            ]
+        },
+        {
+            "text": "ميتي ‎Vip‏ 10 قطع 256",
+            "box": {
+                "left": 322,
+                "top": 693,
+                "right": 508,
+                "bottom": 719
+            },
+            "words": [
+                {
+                    "text": "ميتي",
+                    "box": {
+                        "left": 486,
+                        "top": 693,
+                        "right": 508,
+                        "bottom": 719
+                    }
+                },
+                {
+                    "text": "‎Vip‏",
+                    "box": {
+                        "left": 457,
+                        "top": 693,
+                        "right": 478,
+                        "bottom": 719
+                    }
+                },
+                {
+                    "text": "10",
+                    "box": {
+                        "left": 440,
+                        "top": 699,
+                        "right": 453,
+                        "bottom": 709
+                    }
+                },
+                {
+                    "text": "قطع",
+                    "box": {
+                        "left": 416,
+                        "top": 699,
+                        "right": 434,
+                        "bottom": 713
+                    }
+                },
+                {
+                    "text": "256",
+                    "box": {
+                        "left": 322,
+                        "top": 704,
+                        "right": 343,
+                        "bottom": 714
+                    }
+                }
+            ]
+        },
+        {
+            "text": ")2( 0000000000 مناقبش",
+            "box": {
+                "left": 329,
+                "top": 744,
+                "right": 484,
+                "bottom": 761
+            },
+            "words": [
+                {
+                    "text": ")2(",
+                    "box": {
+                        "left": 467,
+                        "top": 744,
+                        "right": 484,
+                        "bottom": 761
+                    }
+                },
+                {
+                    "text": "0000000000",
+                    "box": {
+                        "left": 392,
+                        "top": 747,
+                        "right": 461,
+                        "bottom": 757
+                    }
+                },
+                {
+                    "text": "مناقبش",
+                    "box": {
+                        "left": 329,
+                        "top": 747,
+                        "right": 363,
+                        "bottom": 760
+                    }
+                }
+            ]
+        },
+        {
+            "text": "«FOR GRAPHIC sheets",
+            "box": {
+                "left": 500,
+                "top": 915,
+                "right": 598,
+                "bottom": 942
+            },
+            "words": [
+                {
+                    "text": "«FOR",
+                    "box": {
+                        "left": 500,
+                        "top": 921,
+                        "right": 518,
+                        "bottom": 927
+                    }
+                },
+                {
+                    "text": "GRAPHIC",
+                    "box": {
+                        "left": 523,
+                        "top": 920,
+                        "right": 566,
+                        "bottom": 928
+                    }
+                },
+                {
+                    "text": "sheets",
+                    "box": {
+                        "left": 571,
+                        "top": 915,
+                        "right": 598,
+                        "bottom": 942
+                    }
+                }
+            ]
+        },
+        {
+            "text": "099883289",
+            "box": {
+                "left": 512,
+                "top": 936,
+                "right": 587,
+                "bottom": 950
+            },
+            "words": [
+                {
+                    "text": "099883289",
+                    "box": {
+                        "left": 512,
+                        "top": 936,
+                        "right": 587,
+                        "bottom": 950
+                    }
+                }
+            ]
+        }
+    ]
+}

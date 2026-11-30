@@ -25,7 +25,7 @@ it. **Replace every "Nomayd" with the `nomad.eat` serif lockup**
   store surface is generated from that one vector — the Android adaptive-icon
   layers live in `app/src/main/res/drawable/ic_launcher_foreground.xml` (plus
   `_round` and `_monochrome` variants) and the web/PWA icons in
-  `lovable-ui/public/icon*.png`. The detailed plate-fork seal is now a
+  `ui/public/icon*.png`. The detailed plate-fork seal is now a
   secondary editorial illustration only.
 - **Foil animation**: on first cover appearance, the gold plate-dot gets a
   one-time specular sweep (a 2s shine across the foil) — the "gold stamping"
