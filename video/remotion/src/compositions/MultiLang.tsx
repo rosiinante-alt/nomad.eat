@@ -1,14 +1,12 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {BRAND, FONT} from '../brand';
-import {IMG, RATIO} from '../assets';
+import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {BRAND, FONT, SIZE} from '../brand';
 
-// Multilingual onboarding showcase: the three chips from the asset kit.
-// (Chips are 1560×510 artboards, displayed at 760 wide = 248 high.)
+// Multilingual onboarding showcase: 3 languages
 const LANGS = [
-  {chip: IMG.chipJapanese, phrase: 'いらっしゃいませ', label: 'Japanese'},
-  {chip: IMG.chipSpanish, phrase: 'Bienvenido', label: 'Spanish'},
-  {chip: IMG.chipFrench, phrase: 'Bienvenue', label: 'French'},
+  {lang: '日本語', emoji: '🇯🇵', phrase: 'いらっしゃいませ'},
+  {lang: 'Español', emoji: '🇪🇸', phrase: 'Bienvenido'},
+  {lang: '普通话', emoji: '🇨🇳', phrase: '欢迎来临'},
 ];
 
 export const MultiLang: React.FC = () => {
@@ -23,32 +21,42 @@ export const MultiLang: React.FC = () => {
           fontSize: 56,
           fontWeight: 700,
           color: BRAND.cream,
-          marginBottom: 84,
+          marginBottom: 120,
           opacity: interpolate(frame, [0, 20], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
         order in any language
       </div>
 
-      <div style={{display: 'flex', flexDirection: 'column', gap: 44, alignItems: 'center'}}>
+      <div style={{display: 'flex', gap: 80, justifyContent: 'center'}}>
         {LANGS.map((item, i) => {
-          const inAt = i * 26 + 20;
+          const inAt = i * 30 + 25;
           const s0 = spring({frame: frame - inAt, fps, config: {damping: 12}});
-          const scale = interpolate(s0, [0, 1], [0.75, 1]);
+          const scale = interpolate(s0, [0, 1], [0.6, 1]);
+          const opacity = interpolate(s0, [0, 1], [0, 1]);
 
           return (
             <div
-              key={item.label}
+              key={item.lang}
               style={{
+                width: 240,
+                height: 240,
+                borderRadius: 20,
+                border: `4px solid ${BRAND.gold}`,
                 display: 'flex',
                 flexDirection: 'column',
+                justifyContent: 'center',
                 alignItems: 'center',
+                gap: 16,
                 transform: `scale(${scale})`,
-                opacity: s0,
+                opacity,
               }}
             >
-              <Img src={item.chip} style={{width: 760, height: 760 * RATIO.chip}} />
-              <div style={{fontFamily: FONT, fontSize: 34, color: BRAND.cream, marginTop: 18}}>
+              <div style={{fontSize: 64}}>{item.emoji}</div>
+              <div style={{fontFamily: FONT, fontSize: 32, fontWeight: 700, color: BRAND.gold}}>
+                {item.lang}
+              </div>
+              <div style={{fontFamily: FONT, fontSize: 24, color: BRAND.cream, textAlign: 'center'}}>
                 {item.phrase}
               </div>
             </div>
@@ -59,7 +67,7 @@ export const MultiLang: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: 120,
+          bottom: 100,
           fontFamily: FONT,
           fontSize: 36,
           color: BRAND.goldSoft,

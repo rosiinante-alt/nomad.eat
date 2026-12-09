@@ -10,7 +10,7 @@
       "client_info": {
         "mobilesdk_app_id": "REPLACE_ME:android:REPLACE_ME",
         "android_client_info": {
-          "package_name": "eat.nomad"
+          "package_name": "eat.nomad.app"
         }
       },
       "oauth_client": [],

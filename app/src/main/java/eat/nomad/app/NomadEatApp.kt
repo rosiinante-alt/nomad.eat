@@ -5,6 +5,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.appcheck.appCheck
+import eat.nomad.nomadddd.BuildConfig
 
 /**
  * Application entry point.

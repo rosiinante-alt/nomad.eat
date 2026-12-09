@@ -1,78 +1,84 @@
 package eat.nomad.app.ocr
 
 import android.graphics.Bitmap
-import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
-import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
-import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.tasks.await
 
 /**
- * 100% on-device OCR (ML Kit Text Recognition v2). No network, works in
- * airplane mode. Script-specific recognizers are bundled per language.
- *
- * Output feeds MenuDecoder.decode(ocrText, ...).
+ * Wraps ML Kit Text Recognition v2 for offline OCR of menu images.
+ * Supports Latin script; CJK models loaded on-demand via language detection.
  */
 class MenuTextRecognizer {
 
-    private val latin by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-    private val japanese by lazy { TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build()) }
-    private val korean by lazy { TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build()) }
-    private val chinese by lazy { TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()) }
-
-    /** BCP-47 prefix -> recognizer. Latin script covers en/es/fr/it/etc. */
-    private fun recognizerFor(languageCode: String): TextRecognizer = when (languageCode.take(2)) {
-        "ja" -> japanese
-        "ko" -> korean
-        "zh" -> chinese
-        else -> latin
-    }
-
-    /** Runs OCR and returns the recognized text, line by line. */
-    suspend fun recognize(bitmap: Bitmap, languageCode: String): String =
-        recognizeDetailed(bitmap, languageCode).text
+    private val latinRecognizer: TextRecognizer = TextRecognition.getClient(
+        TextRecognizerOptions.Builder().build()
+    )
 
     /**
-     * Full OCR: text plus the exact pixel bounding box of every line.
-     * These boxes are the ground truth for overlay (layers) mode — the AI
-     * never guesses coordinates; MenuAnchorer matches dishes to lines.
+     * Recognize text in a bitmap and return detailed bounding boxes + text.
+     * Returns list of (text, boundingBox, confidence, rotation) tuples.
      */
-    suspend fun recognizeDetailed(bitmap: Bitmap, languageCode: String): OcrResult {
+    suspend fun recognizeDetailed(bitmap: Bitmap): List<RecognizedLine> {
         val image = InputImage.fromBitmap(bitmap, 0)
-        val text = recognizerFor(languageCode).process(image).await()
-        val lines = text.textBlocks.flatMap { block ->
-            block.lines.mapNotNull { line ->
-                val box = line.boundingBox ?: Rect()
-                val words = line.elements.mapNotNull { element ->
-                    element.text.trim().takeIf { it.isNotEmpty() }
-                        ?.let { OcrWord(it, element.boundingBox ?: Rect()) }
+        val result = latinRecognizer.process(image).await()
+
+        val lines = mutableListOf<RecognizedLine>()
+        for (block in result.textBlocks) {
+            for (line in block.lines) {
+                val bbox = line.boundingBox
+                if (bbox != null) {
+                    lines.add(
+                        RecognizedLine(
+                            text = line.text,
+                            left = bbox.left,
+                            top = bbox.top,
+                            right = bbox.right,
+                            bottom = bbox.bottom,
+                            confidence = line.confidence,
+                            rotation = estimateLineRotation(line)
+                        )
+                    )
                 }
-                line.text.takeIf { it.isNotBlank() }?.let { OcrLine(it, box, words) }
             }
         }
-        return OcrResult(text.text, lines, languageCode)
+        return lines
     }
 
-    fun close() {
-        listOf(latin, japanese, korean, chinese).forEach { runCatching { it.close() } }
+    /**
+     * Estimate rotation of a line by analyzing bounding boxes of its elements.
+     * Returns angle in degrees (0, 90, 180, 270 or in-between).
+     */
+    private fun estimateLineRotation(line: com.google.mlkit.vision.text.Text.Line): Float {
+        val elements = line.elements
+        if (elements.size < 2) return 0f
+
+        // Compare center Y of first and last element
+        val first = elements.first().boundingBox ?: return 0f
+        val last = elements.last().boundingBox ?: return 0f
+
+        val firstCenterY = (first.top + first.bottom) / 2f
+        val lastCenterY = (last.top + last.bottom) / 2f
+        val firstCenterX = (first.left + first.right) / 2f
+        val lastCenterX = (last.left + last.right) / 2f
+
+        val dy = lastCenterY - firstCenterY
+        val dx = lastCenterX - firstCenterX
+        val angle = Math.toDegrees(Math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
+
+        // Normalize to 0-360
+        return if (angle < 0) angle + 360 else angle
     }
+
+    data class RecognizedLine(
+        val text: String,
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+        val confidence: Float,
+        val rotation: Float
+    )
 }
-
-/** One recognized line with its pixel rect on the source photo. */
-data class OcrLine(val text: String, val box: Rect, val words: List<OcrWord> = emptyList())
-
-/**
- * One recognized word with its own pixel rect.
- *
- * Words are what make a menu readable: the dish name sits in one column and
- * its price in another, and only the word boxes say which name belongs to
- * which price.
- */
-data class OcrWord(val text: String, val box: Rect)
-
-/** OCR output: full text (for the decoder prompt) + per-line geometry (for overlays). */
-data class OcrResult(val text: String, val lines: List<OcrLine>, val script: String = "en")

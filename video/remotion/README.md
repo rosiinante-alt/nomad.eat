@@ -34,9 +34,7 @@ Output: `out/nomad-eat-demo.mp4` — hard 175s (2:55), fails loudly over 180s.
 | Path | What |
 |---|---|
 | `src/brand.ts` | pine `#1E3B2A` / gold `#C9A15E` tokens, 1080×1920, safe zones |
-| `src/assets.ts` | asset map → `staticFile('assets/…')` + artboard ratios |
-| `public/` | `assets` → symlink to `../assets` (the video asset kit), `sentences` → symlink to `vo/sentences`. This is `publicDir`, set in `remotion.config.ts` |
-| `src/compositions/` | Intro, MultiLang, DishSelection, FirebaseArch, ArchStrip, StatCards, CodeFlash, EndCard, Camera, OfflineStamp (alpha mov), Caption |
+| `src/compositions/` | Intro, ArchStrip, CodeFlash, StatCards, EndCard, OfflineStamp (alpha mov), Caption |
 | `scripts/edl.json` | the locked 175s timeline — segments map to script §5 beats |
 | `scripts/build.mjs` | conform → concat → VO mix → caption overlay → final mux |
 | `scripts/render-all.sh` | renders every GFX composition |
@@ -47,12 +45,6 @@ Output: `out/nomad-eat-demo.mp4` — hard 175s (2:55), fails loudly over 180s.
 
 ## Gotchas (learned the hard way)
 
-- GFX compositions load PNGs from `video/assets` through `src/assets.ts` + the
-  `public/assets` symlink. Rebuilding the kit (`../assets/render.sh`) needs no
-  Remotion change; just re-render the composition.
-- `CodeFlash` shows the real `HybridAi.kt:107–123` snippet with line 119
-  (`InferenceMode.ONLY_ON_DEVICE`) highlighted. `InferenceMode.PREFER_ON_DEVICE`,
-  used in older docs and voiceover, does not exist in the app.
 - This ffmpeg has **no drawtext/subtitles** (no libass/freetype) → captions are PNG stills via `overlay`.
 - Caption overlay inputs need `-loop 1 -framerate 30 -t 175` or later overlays in the chain never fire.
 - Per-segment `enable=between(t,…)` windows are **segment-local**, not timeline-absolute.

@@ -1,13 +1,9 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
-import {BRAND, FONT, SIZE} from '../brand';
-import {IMG, RATIO} from '../assets';
+import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {BRAND, FONT, MONO, SIZE} from '../brand';
 
-// Beat D backup GFX: the real on-device policy as a code card (script §6).
-// The artboard is generated from HybridAi.kt lines 107–123 by
-// video/assets/render.sh — line 119 (`InferenceMode.ONLY_ON_DEVICE`) is the
-// highlighted line. Do not retype the snippet here: the PNG is the source of
-// truth, so it cannot drift from the code again.
+// Beat D backup GFX: the one-line policy as a code card (script §6).
+// Also the fallback if CODE-01's on-screen font is too small.
 export const CodeFlash: React.FC = () => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -15,20 +11,42 @@ export const CodeFlash: React.FC = () => {
 
   return (
     <AbsoluteFill style={{backgroundColor: BRAND.pine, justifyContent: 'center', alignItems: 'center'}}>
-      <Img
-        src={IMG.codePolicy}
+      <div
         style={{
           width: 940,
-          height: 940 * RATIO.codePolicy,
+          borderRadius: 40,
+          backgroundColor: '#101D16',
+          border: `3px solid ${BRAND.gold}`,
+          padding: 64,
           transform: `scale(${interpolate(pop, [0, 1], [0.9, 1])})`,
           opacity: pop,
         }}
-      />
-      <div style={{position: 'absolute', bottom: SIZE.safeBottom - 60, display: 'flex', alignItems: 'center', gap: 28}}>
-        <Img src={IMG.firebaseFlame} style={{height: 72, width: 72 * (512 / 553)}} />
-        <div style={{fontFamily: FONT, fontSize: 38, color: BRAND.goldSoft}}>
-          Firebase AI Logic · hybrid inference
+      >
+        <div style={{display: 'flex', gap: 16, marginBottom: 40}}>
+          {[0, 1, 2].map((i) => (
+            <div key={i} style={{width: 26, height: 26, borderRadius: 13, backgroundColor: i === 0 ? BRAND.danger : i === 1 ? BRAND.gold : BRAND.goldSoft}} />
+          ))}
         </div>
+        <div style={{fontFamily: MONO, fontSize: 34, color: '#7E9C86', lineHeight: 1.5}}>
+          {'/** Competition policy: always try'}
+        </div>
+        <div style={{fontFamily: MONO, fontSize: 34, color: '#7E9C86', lineHeight: 1.5}}>
+          {'    Gemini Nano before cloud AI. */'}
+        </div>
+        <div style={{fontFamily: MONO, fontSize: 44, color: BRAND.cream, lineHeight: 1.6, marginTop: 12}}>
+          {'private val '}
+          <span style={{color: BRAND.goldSoft}}>INFERENCE_MODE</span>
+        </div>
+        <div style={{fontFamily: MONO, fontSize: 44, color: BRAND.cream, lineHeight: 1.6, paddingLeft: 40}}>
+          {'= '}
+          <span style={{color: BRAND.gold}}>InferenceMode.PREFER_ON_DEVICE</span>
+        </div>
+        <div style={{fontFamily: FONT, fontSize: 30, color: BRAND.goldSoft, marginTop: 48, textAlign: 'center'}}>
+          app/src/main/java/eat/nomad/app/ai/HybridAi.kt
+        </div>
+      </div>
+      <div style={{position: 'absolute', bottom: 720, fontFamily: FONT, fontSize: 38, color: BRAND.goldSoft}}>
+        Firebase AI Logic · hybrid inference
       </div>
     </AbsoluteFill>
   );

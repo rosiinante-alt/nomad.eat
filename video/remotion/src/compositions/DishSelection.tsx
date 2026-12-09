@@ -1,7 +1,6 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {BRAND, FONT, SIZE} from '../brand';
-import {IMG} from '../assets';
 
 // Dish selection showcase with Firebase callouts
 const DISHES = [
@@ -20,23 +19,6 @@ export const DishSelection: React.FC = () => {
 
   return (
     <AbsoluteFill style={{backgroundColor: BRAND.pine, paddingTop: SIZE.safeTop + 60}}>
-      {/* The real printed menu, dimmed behind the card list. */}
-      <Img
-        src={IMG.menuPortrait}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          opacity: 0.22,
-        }}
-      />
-      <AbsoluteFill
-        style={{
-          background: `linear-gradient(180deg, ${BRAND.pine}E6 0%, ${BRAND.pine}99 55%, ${BRAND.pine}F2 100%)`,
-        }}
-      />
       {/* Header */}
       <div
         style={{
@@ -72,7 +54,6 @@ export const DishSelection: React.FC = () => {
               style={{
                 borderRadius: 16,
                 border: `3px solid ${BRAND.gold}`,
-                backgroundColor: 'rgba(20,42,30,0.88)',
                 padding: '32px 40px',
                 display: 'flex',
                 justifyContent: 'space-between',

@@ -9,46 +9,20 @@ captures/
 .cxx
 
 # Firebase config — real file is machine-specific, never commit it.
-# (app/google-services.example.json ships so a fresh clone compiles before
-#  you paste your own console config.)
+# (A clearly-marked DUMMY google-services.json ships so the project compiles
+#  before Firebase setup; replace it and then decide whether to ignore it.)
 app/google-services.json
 
 # Keystores
 *.jks
 *.keystore
-*.apk
-*.aab
 
-# Kotlin/Gradle scratch
-.kotlin/
-isolated-apk1/
-
-# Video kit (video/) — regenerable artifacts only, sources stay tracked.
-# The finished launch film (video/nomad-eat-launch-2026.mp4) and its posters
-# are tracked so a judge can watch without YouTube; everything else here is
-# render input or intermediate output.
+# Video kit (video/) — regenerable artifacts only, sources stay tracked
 video/remotion/node_modules/
 video/remotion/build/
 video/remotion/clips/
 video/remotion/out/
-video/remotion/public/
-video/remotion/stills/
-video/remotion/render-master.log
+video/remotion/stills/cap-*.png
+video/remotion/stills/APP-07.jpg
 video/remotion/vo/mix.wav
 video/remotion/vo/sentences/
-video/remotion/vo/__pycache__/
-video/assets/
-video/hf/
-video/hf-scaffold/
-video/onboarding_all.mp4
-
-# ElevenLabs VO (video/remotion/vo/ELEVENLABS.md) — rendered audio is
-# regenerable; the manifest + word timings are the tracked artifacts.
-video/remotion/vo/el/
-video/remotion/vo/launch/
-video/remotion/vo/el/lines/
-video/remotion/vo/el/audition/
-video/remotion/vo/el/mix.wav
-video/remotion/vo/el/audition.html
-video/remotion/vo/el-sarah/
-video/remotion/vo/.env

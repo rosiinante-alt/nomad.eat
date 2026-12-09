@@ -1,7 +1,6 @@
 import React from 'react';
-import {AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {BRAND, FONT, SIZE} from '../brand';
-import {IMG, RATIO} from '../assets';
 
 // Firebase-focused architecture callout
 const FIREBASE_TECH = [
@@ -22,26 +21,24 @@ export const FirebaseArch: React.FC = () => {
     <AbsoluteFill style={{backgroundColor: BRAND.pineDeep, paddingTop: SIZE.safeTop + 60, paddingBottom: SIZE.safeBottom}}>
       <div
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 28,
+          fontFamily: FONT,
+          fontSize: 60,
+          fontWeight: 800,
+          color: BRAND.gold,
+          textAlign: 'center',
           marginBottom: 100,
           opacity: titleIn,
           transform: `scale(${interpolate(titleIn, [0, 1], [0.9, 1])})`,
         }}
       >
-        <Img src={IMG.firebaseFlame} style={{height: 92, width: 92 * RATIO.firebaseFlame}} />
-        <div style={{fontFamily: FONT, fontSize: 60, fontWeight: 800, color: BRAND.gold}}>
-          Built with Firebase
-        </div>
+        Built with Firebase
       </div>
 
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(2, 1fr)',
-          gap: 48,
+          gap: 40,
           paddingLeft: SIZE.safeSide,
           paddingRight: SIZE.safeSide,
           opacity: gridIn,
@@ -57,8 +54,7 @@ export const FirebaseArch: React.FC = () => {
               style={{
                 borderRadius: 20,
                 border: `3px solid ${BRAND.gold}`,
-                minHeight: 280,
-                padding: 36,
+                padding: 32,
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'center',
@@ -82,23 +78,18 @@ export const FirebaseArch: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: SIZE.safeBottom - 40,
+          bottom: SIZE.safeBottom + 20,
           left: 0,
           right: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 24,
+          textAlign: 'center',
+          fontFamily: FONT,
+          fontSize: 32,
+          fontWeight: 700,
+          color: BRAND.cream,
           opacity: interpolate(frame, [100, 150], [0, 1], {extrapolateRight: 'clamp'}),
         }}
       >
-        <div style={{display: 'flex', gap: 26}}>
-          <Img src={IMG.badgeOnDevice} style={{width: 250, height: 250 * RATIO.badge}} />
-          <Img src={IMG.badgeCloud} style={{width: 250, height: 250 * RATIO.badge}} />
-        </div>
-        <div style={{fontFamily: FONT, fontSize: 32, fontWeight: 700, color: BRAND.cream}}>
-          hybrid inference: one-line policy
-        </div>
+        hybrid inference: one-line policy
       </div>
     </AbsoluteFill>
   );

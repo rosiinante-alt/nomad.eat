@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -25,9 +26,10 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import eat.nomad.app.web.NomadAssetHandler
 import eat.nomad.app.web.NomadBridge
+import eat.nomad.nomadddd.BuildConfig
 
 /**
- * The app shell: a WebView hosting the web frontend, byte-for-byte, with
+ * The app shell: a WebView hosting the Lovable frontend, byte-for-byte, with
  * the native capabilities (camera OCR, AI decode, speech) behind the
  * `Nomad` JavaScript bridge. All UI lives in the web layer; this class only
  * wires the platform seams (permissions, file picker, asset serving).
@@ -172,6 +174,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val frameLayout = FrameLayout(this)
+        frameLayout.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        frameLayout.addView(webView)
+
         bridge.attach(webView)
         webView.addJavascriptInterface(bridge, "Nomad")
 
@@ -182,7 +188,10 @@ class MainActivity : ComponentActivity() {
         wakeLock?.acquire()
         Log.i("NomadWeb", "wakelock acquired")
 
-        setContentView(webView)
+        // Keep the menu overlay in the WebView, where it shares the image's
+        // crop and viewport coordinates. A full-screen native canvas scales
+        // photo-pixel boxes against the entire screen and misplaces the labels.
+        setContentView(frameLayout)
         webView.loadUrl("https://$ASSET_DOMAIN/")
     }
 

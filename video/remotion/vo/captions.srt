@@ -55,8 +55,8 @@ That entire conversation just happened offline.
 The hackathon asks for hybrid inference. The whole policy is one line.
 
 15
-00:01:52,000 --> 00:02:02,167
-Turn Wi-Fi on: the same scan now answers from Firebase's cloud model. Cloud on a real network, Gemini Nano when there isn't. The badge shows which.
+00:01:52,000 --> 00:02:02,155
+Turn Wi-Fi on: the exact same scan answers from Firebase's cloud model. Nano when it can, cloud when it must. The badge always tells you which.
 
 16
 00:02:02,500 --> 00:02:12,786
