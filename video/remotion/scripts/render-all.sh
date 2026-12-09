@@ -3,7 +3,7 @@
 # PNG sequence used as an overlay. Idempotent: skips what already exists.
 set -e
 cd "$(dirname "$0")/.."
-for c in Intro MultiLang DishSelection FirebaseArch ArchStrip StatCards CodeFlash EndCard Camera; do
+for c in Intro ArchStrip CodeFlash StatCards EndCard; do
   [ -f "out/$c.mp4" ] && { echo "skip $c"; continue; }
   npx remotion render src/index.ts "$c" "out/$c.mp4" | tail -1
 done

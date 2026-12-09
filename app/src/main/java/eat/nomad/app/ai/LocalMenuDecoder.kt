@@ -4,9 +4,7 @@ import eat.nomad.app.ai.Box
 import eat.nomad.app.ai.MenuPage
 import eat.nomad.app.ai.PageLine
 import eat.nomad.app.ai.PageWord
-import eat.nomad.app.translate.DishNameTranslator
 import eat.nomad.app.translate.PhraseTranslator
-import eat.nomad.app.translate.TranslationQuality
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.max
@@ -31,13 +29,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * box is that line, not a fuzzy re-match of the name — and whether the
      * line is a dish to order or a section title to translate in place.
      */
-    data class Result(
-        val menu: DecodedMenu,
-        val lineIndex: List<Int>,
-        val kinds: List<String>,
-        /** False when the menu kept its printed names: the pair was not on the phone. */
-        val translated: Boolean = true,
-    )
+    data class Result(val menu: DecodedMenu, val lineIndex: List<Int>, val kinds: List<String>)
 
     /** How far a word stacked under another may sit from it, in pixels. */
     private var stackGap = 46
@@ -124,77 +116,11 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             }
         }
 
-        // Every printed name, headings included: "Entrée" is a word the
-        // traveller needs in English ("Starters") exactly as much as a dish
-        // name is, and both go through the same model.
-        val names = outputLines.map { it.name }.distinct()
-        // Translate with the model that is on the phone. A pair that is
-        // missing is fetched now instead of never: before this, a Spanish,
-        // French, German or Chinese menu showed the printed name in the
-        // English box for the whole life of the app, which reads as "no
-        // translation at all". The fetch is bounded (TRANSLATION_BUDGET_MS)
-        // so a slow connection cannot hold the scan screen; whatever is
-        // still downloading arrives in the background for the next menu.
-        val translatedNames = try {
-            if (!translator.supported(lang)) {
-                log(android.util.Log.WARN, "no translation model exists for lang=$lang")
-                null
-            } else {
-                translator.translateAllIfReady(names, lang, "en")
-                    ?: translator.translateAllWithin(names, lang, "en", TRANSLATION_BUDGET_MS)
-                        .also {
-                            log(
-                                android.util.Log.INFO,
-                                "translation pack $lang→en fetched in-scan ready=${it != null}",
-                            )
-                        }
-            }
-        } catch (e: Exception) {
-            log(android.util.Log.WARN, "translateAll failed: ${e.message}")
-            null
-        }
-        // A Chinese dish name is not a sentence: the phrase model reads 油炸花生米
-        // as "fried flowers". The vocabulary assembles these names from the
-        // words they are printed from, and knows the idiomatic English of the
-        // common dishes; the model is asked only for what is left.
-        val composed = names.map { name ->
-            runCatching { DishNameTranslator.translate(name, lang) }
-                .onFailure { log(android.util.Log.WARN, "dish vocabulary failed: ${it.message}") }
-                .getOrNull()
-        }
-        // An answer is only shown when it is a translation: different from
-        // the printed name and written in the target language's letters. An
-        // echo goes to the English column only when the rest of the menu
-        // proves the model is translating — "Paella" really is "Paella".
-        val answers = names.mapIndexed { index, name ->
-            composed[index]?.let { return@mapIndexed it }
-            val answer = translatedNames?.getOrNull(index) ?: return@mapIndexed null
-            // On a Chinese menu the phrase model invents food when it does
-            // not know the name ("Can be thin" for 可龙生細, a pinyin line
-            // for a heading the camera mangled). Only a name the dish
-            // vocabulary can partly read is worth the model's answer.
-            if (!DishNameTranslator.recognizes(name, lang)) return@mapIndexed null
-            answer.takeIf { TranslationQuality.isTranslation(name, it) }
-        }
-        val modelWorks = answers.any { it != null }
-        val english = names.mapIndexed { index, name ->
-            val answer = translatedNames?.getOrNull(index)
-            when {
-                composed[index] != null -> composed[index]!!
-                answers[index] != null -> answers[index]!!
-                // The model is demonstrably translating this menu, so a word
-                // that comes back unchanged is a word both languages share.
-                modelWorks && answer != null && TranslationQuality.isEcho(name, answer) -> answer
-                // Nothing usable: the printed name stands, and the scan says so.
-                else -> name
-            }
-        }.let { names.zip(it).toMap() }
-        val translateNow = translatedNames != null
-        log(
-            android.util.Log.INFO,
-            "stage=translation names=${names.size} lang=$lang composed=${composed.count { it != null }} " +
-                "usable=${answers.count { it != null }} ready=$translateNow",
-        )
+        val names = outputLines.filter { it.kind != "heading" }.map { it.name }.distinct()
+        // Never download an ML Kit model on the synchronous scan path. A Google
+        // Task can remain active after coroutine timeout and keep the UI waiting.
+        val english = emptyMap<String, String>()
+        log(android.util.Log.INFO, "stage=translation-skipped names=${names.size} lang=$lang")
 
         val kinds = outputLines.map { it.kind }
         val dishes = outputLines.map { entry ->
@@ -224,7 +150,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             ),
             lineIndex = outputLines.map { it.line },
             kinds = kinds,
-            translated = translateNow,
         )
     }
 
@@ -325,7 +250,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             for (price in prices) {
                 val group = groups[price.id].orEmpty()
                 if (group.isEmpty()) continue
-                val cleaned = clean(textOf(group))
+                val cleaned = clean(group.joinToString(" ") { it.text })
                 val name = cleanGroup(cleaned) ?: continue
                 if (isSectionTitle(name)) {
                     // This price is aligned with a heading above the actual
@@ -392,10 +317,10 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                     val group = candidates.groupBy { it.line }.values
                         .maxByOrNull { line -> line.sumOf { it.box.width() } }
                         .orEmpty().sortedBy { it.box.left }
-                    val name = cleanGroup(clean(textOf(group))) ?: continue
+                    val name = cleanGroup(clean(group.joinToString(" ") { it.text })) ?: continue
                     if (!plausibleName(name) || name.lowercase() in NOISE) continue
                     if (isSectionTitle(name)) {
-                        val heading = textOf(group)
+                        val heading = group.joinToString(" ") { it.text }
                         entries += Entry(heading, "", "heading", group.first().line, group.first().box.top,
                             group.maxOfOrNull { it.box.height() } ?: 16)
                         group.forEach { used += it.id }
@@ -437,7 +362,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                     continue
                 }
             }
-            val raw = clean(textOf(words))
+            val raw = clean(words.joinToString(" ") { it.text })
             if (trace) {
                 println("free group: $raw")
                 words.forEach { println("      ${it.text} [${it.box.left},${it.box.top},${it.box.right},${it.box.bottom}] h=${it.box.height()}") }
@@ -559,38 +484,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (gloss.isNotEmpty()) {
             out.removeAll { it.price == null && it.line in gloss }
         }
-        // A word printed in a CJK script the menu does not use is a gloss, a
-        // note or a misread — never the name of a dish printed in the menu's
-        // language. One kana glyph misread on a Chinese page used to bring a
-        // whole garbage "Japanese" line into the English column.
-        //
-        // Latin words on the same line are kept: Korean menus print the
-        // English name beside the printed one, and that line is useful. A
-        // line written only in Latin letters is a different case: it is the
-        // English gloss of the dish above it, not a dish of its own.
-        if (lang in CJK_LANGUAGES) {
-            val own = ScriptCensus.unitsOf(lang)
-            val ownWords = out.count { token ->
-                token.price == null && ScriptCensus.unitOf(token.text)?.let { it in own } == true
-            }
-            // Filter only a page whose own script really is the page: a
-            // census misread must not empty the menu.
-            if (ownWords >= MIN_OWN_WORDS) {
-                out.removeAll { token ->
-                    token.price == null &&
-                        ScriptCensus.unitOf(token.text)
-                            ?.let { it in FOREIGN_CJK_UNITS && it !in own } == true
-                }
-                val latinLines = out.filter { it.price == null }.groupBy { it.line }
-                    .filterValues { words ->
-                        words.isNotEmpty() && words.all { word ->
-                            ScriptCensus.unitOf(word.text)?.let { it == "latin" } != false
-                        }
-                    }
-                    .keys
-                out.removeAll { it.price == null && it.line in latinLines }
-            }
-        }
         // The currency this menu prints its prices in.
         val symbol = pageSymbol(out)
 
@@ -700,13 +593,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 token.id, token.text, token.box, token.line,
                 symbol + token.text.trim(), token.box, "",
             )
-        }
-
-        if (priceRows.isEmpty() && symbol.isEmpty()) {
-            // A menu can be printed with bare numbers and no currency sign at
-            // all (Arabic and Urdu menus often are). The prices are then the
-            // numbers that line up in a column, one per dish.
-            promoteBarePriceColumns(out, symbol)
         }
 
         // A word printed under a word that is not a dish ("time") is part of
@@ -834,43 +720,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return Box(left, box.top, right.coerceAtLeast(left + 1), box.bottom)
     }
 
-    /**
-     * Numbers that line up in a column are the prices of a menu printed
-     * without a currency sign. Only a column of at least three numbers is
-     * trusted, so a lone "10 pieces" stays a quantity, not a price.
-     */
-    private fun promoteBarePriceColumns(tokens: MutableList<Token>, symbol: String) {
-        val numbers = tokens.filter { it.price == null && BARE_PRICE.matches(it.text.trim()) }
-        if (numbers.size < 3) return
-        val median = numbers.map { it.box.height() }.sorted().let { it[it.size / 2] }
-        val tol = max(16, (median * 0.8f).toInt())
-        val buckets = mutableListOf<MutableList<Token>>()
-        for (number in numbers.sortedBy { it.box.left }) {
-            val bucket = buckets.firstOrNull { b ->
-                Math.abs(b.first().box.left - number.box.left) <= tol
-            }
-            if (bucket != null) bucket += number else buckets += mutableListOf(number)
-        }
-        val columns = buckets.filter { it.size >= 3 }.map { it.first().box.left }
-        if (columns.isEmpty()) return
-        for (token in numbers) {
-            if (columns.none { Math.abs(it - token.box.left) <= tol }) continue
-            val at = tokens.indexOf(token)
-            tokens[at] = Token(
-                token.id, token.text, token.box, token.line,
-                symbol + token.text.trim(), token.box, "",
-            )
-        }
-    }
-
-    /** Arabic script reads right to left; the rightmost word is the first. */
-    private fun isRtl(lang: String) = lang in setOf("ar", "ur", "fa", "he")
-
-    /** One entry's text, joined in the order the menu reads. */
-    private fun textOf(tokens: List<Token>): String =
-        if (isRtl(lang)) readingOrder(tokens).joinToString(" ") { it.text }
-        else tokens.joinToString(" ") { it.text }
-
     /** Groups words that sit on the same printed line. */
     private fun clusterRows(tokens: List<Token>): List<List<Token>> {
         val sorted = tokens.sortedBy { it.box.top }
@@ -919,19 +768,11 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 it.box.right <= column.left + 2 &&
                 verticalOverlap(it.box, column) >= 0.3 * min(it.box.height(), column.height())
         }
-        // Arabic and Urdu read right to left: the name is printed to the
-        // *right* of its price, the way a Latin name is printed to the left.
-        val rightBeside = if (isRtl(lang)) tokens.filter {
-            it.price == null && it.id !in used &&
-                it.box.left >= column.right - 2 &&
-                verticalOverlap(it.box, column) >= 0.3 * min(it.box.height(), column.height()) &&
-                hgap(it.box, column) <= priceGap
-        } else emptyList()
         // The price column stands at the side of the menu: the name is
         // printed on the line that stands at the height of the price, to its
         // left. It does not always touch the price.
         val side = sideWords(price, tokens, used)
-        return (over + beside + rightBeside + side).distinctBy { it.id }
+        return (over + beside + side).distinctBy { it.id }
     }
 
     /**
@@ -1023,37 +864,8 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * A menu prints "Potato Salad Set" above the price below it: the name is
      * the block that sits over the price, not the whole line of names.
      */
-    /**
-     * The name of a right-to-left price: the words printed on its own line,
-     * to its right, up to the next column's price. Two dishes are often
-     * printed side by side, each with its price on the outer edge.
-     */
-    private fun rtlName(price: Token, all: List<Token>, used: Set<Int>): List<Token> {
-        val column = price.priceBox
-        val nextPrice = all.filter {
-            it.isPriceOnly && it.id != price.id &&
-                it.priceBox.left >= column.right &&
-                verticalOverlap(it.priceBox, column) >= 0.3 * min(it.priceBox.height(), column.height())
-        }.minOfOrNull { it.priceBox.left } ?: Int.MAX_VALUE
-        val words = all.filter {
-            it.price == null && !it.noise && it.id !in used &&
-                it.box.left >= column.right - 2 && it.box.left < nextPrice &&
-                verticalOverlap(it.box, column) >= 0.3 * min(it.box.height(), column.height())
-        }
-        if (words.isEmpty()) return emptyList()
-        return nameOrder(words).filter { it.isWord() }
-    }
-
     private fun label(price: Token, names: List<Token>, all: List<Token>, used: Set<Int>): List<Token> {
         val column = price.priceBox
-
-        // A right-to-left menu prints the name on the price's own line, to
-        // its right. Every word up to the next column's price belongs to it.
-        if (isRtl(lang)) {
-            val block = rtlName(price, all, used)
-            if (block.isNotEmpty()) return block
-        }
-
         val over = names.filter {
             it.box.bottom <= column.top + NAME_TOLERANCE &&
                 column.top - it.box.bottom <= priceGap
@@ -1061,23 +873,18 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
         // The words printed right over the price.
         val anchor = over.filter { horizontalOverlap(it.box, column) > 0 && !it.noise }
-            .sortedByDescending { horizontalOverlap(it.box, column) - verticalDistance(it.box, column) }
-        for (word in anchor) {
+        if (anchor.isNotEmpty()) {
             // The word that sits right over the price: the one that covers it
             // best and is printed closest above it.
+            val word = anchor.maxByOrNull {
+                horizontalOverlap(it.box, column) - verticalDistance(it.box, column)
+            } ?: return emptyList()
             // The OCR makes up words now and then ("bhn"): they are not part
             // of a dish name.
             val segment = segmentOf(over, word).filter { it.isWord() }
-            if (segment.isEmpty()) continue
+            if (segment.isEmpty()) return emptyList()
             if (trace) println("      anchor ${price.price}: ${word.text} ${word.box} seg=${segment.joinToString(" ") { it.text }}")
-            // A section title printed over a price ("Main Dishes" with the
-            // first dish and its price under it) is not the name of the dish:
-            // read the next word over the price, or the name beside it.
-            if (isSectionTitle(clean(textOf(segment)))) {
-                if (trace) println("      anchor ${price.price}: '${word.text}' is a section title, reading on")
-                continue
-            }
-            return grow(segment, all, used, column)
+            return grow(segment, all, used)
         }
 
         // The words printed beside the price, on its own line.
@@ -1089,7 +896,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (trace) println("      beside ${price.price}: ${beside.joinToString(" ") { it.text }}")
         if (beside.isNotEmpty()) {
             val block = besideBlock(beside, column)
-            if (block.isNotEmpty()) return grow(block, all, used, column)
+            if (block.isNotEmpty()) return grow(block, all, used)
         }
 
         // The price column stands at the side of the menu: the name is
@@ -1099,7 +906,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (side.isNotEmpty()) {
             if (trace) println("      side ${price.price}: ${side.joinToString(" ") { it.text }}")
             val block = besideBlock(side, column)
-            if (block.isNotEmpty()) return grow(block, all, used, column)
+            if (block.isNotEmpty()) return grow(block, all, used)
         }
         return emptyList()
     }
@@ -1143,17 +950,17 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * A dish name can be printed on two lines ("Fried Chicken" / "Bowl"). The
      * lines stacked over the name belong to it.
      */
-    private fun grow(seed: List<Token>, all: List<Token>, used: Set<Int>, column: Box): List<Token> {
+    private fun grow(seed: List<Token>, all: List<Token>, used: Set<Int>): List<Token> {
         val t0 = System.currentTimeMillis()
         log(android.util.Log.INFO, "stage=grow-start ms=0 seed=${seed.size}")
         val out = seed.filter { it.isWord() }.toMutableList()
         if (out.isEmpty()) return emptyList()
         val taken = seed.map { it.id }.toMutableSet()
         val names = all.filter { it.price == null }
-        // The prices and the names are read as separate lines even when they
-        // are printed on the same line: the row a name stands in is what says
-        // which price belongs to it.
-        val priceBands = all.filter { it.isPriceOnly }.map { it.priceBox }
+        // Precompute lines that have price-only tokens to avoid scanning all on every segment
+        val linesWithPriceOnly = if (lang !in setOf("zh", "ja", "ko")) {
+            all.filter { it.isPriceOnly }.groupBy { it.line }.keys
+        } else emptySet()
         var changed = true
         var iterations = 0
         while (changed) {
@@ -1164,6 +971,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                 for (segment in segmentRow(line.sortedBy { it.box.left })) {
                     if (segment.any { it.id in taken || it.id in used }) continue
                     if (startsItem(segment)) continue
+                    if (isSectionTitle(clean(segment.joinToString(" ") { it.text }))) continue
                     val words = segment.filter { it.isWord() }
                     if (words.isEmpty() || words.none { horizontalOverlap(it.box, span) > 0 }) continue
                     val block = union(words) ?: continue
@@ -1171,18 +979,9 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
                    val tightGap = (bodyHeight * 1.2f).toInt()
                     if (verticalDistance(block, span) > tightGap) continue
                     if (horizontalOverlap(block, span) < min(block.width(), span.width()) * GROW_OVERLAP) continue
-                    // A section title printed above the dish is not part of
-                    // it. A section word printed right under the name is
-                    // the tail of that name ("Miso" / "Soup"): the closeness
-                    // and the alignment above are what tells them apart.
-                    if (isSectionTitle(clean(textOf(segment))) && block.top <= span.top) continue
                     // A close, aligned line can be the rest of a wrapped name.
-                    // The price of a dish is printed beside its name, in the
-                    // column the prices stand in: a name that stands in the
-                    // row of a price of its own column is a dish of its own,
-                    // not the tail of the name above it. A price printed in
-                    // another column says nothing about this dish.
-                    if (ownsAPriceOfItsOwn(block, priceBands, column)) continue
+                    // A line that owns its own price is always a separate dish.
+                    if (segment.first().line in linesWithPriceOnly) continue
                     out += words
                     taken += words.map { it.id }
                     changed = true
@@ -1195,7 +994,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
     /** Does this printed block start a dish of its own? "2 pieces of ...". */
     private fun startsItem(segment: List<Token>): Boolean =
-        QUANTITY.containsMatchIn(textOf(segment).lowercase().trim())
+        QUANTITY.containsMatchIn(segment.joinToString(" ") { it.text }.lowercase().trim())
 
     /**
      * A word the OCR made up: a single letter, or letters with no vowel in
@@ -1285,12 +1084,9 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return groups.map { group -> readingOrder(group) }
     }
 
-    /** The words in the order a reader reads them: line by line, right to left for RTL. */
+    /** The words in the order a reader reads them: line by line, left to right. */
     private fun readingOrder(tokens: List<Token>): List<Token> =
-        clusterRows(tokens).flatMap { row ->
-            if (isRtl(lang)) row.sortedWith(compareByDescending<Token> { it.box.left }.thenBy { it.box.top })
-            else row.sortedBy { it.box.left }
-        }
+        clusterRows(tokens).flatMap { row -> row.sortedBy { it.box.left } }
 
     /**
      * The words of a name in the order they are printed.
@@ -1385,43 +1181,9 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return (right - left).coerceAtLeast(0)
     }
 
-    /**
-     * Does this printed block stand in the row of a price of its own?
-     *
-     * A menu prints its prices in a column at the side of the page: the name
-     * that stands in the row of a price is that price's dish. It is not the
-     * second line of the name printed above it.
-     *
-     * Only the prices of the column the dish is priced in are read: a price
-     * of another column of the page says nothing about this one.
-     */
-    private fun ownsAPriceOfItsOwn(block: Box, priceBands: List<Box>, column: Box): Boolean =
-        priceBands.any { band ->
-            // The price that labels this name is not another dish's price:
-            // a wrapped line printed in the row of its own price still
-            // belongs to the name being read.
-            band != column &&
-                // The price stands in the column of this dish's price.
-                horizontalOverlap(band, column) > 0 &&
-                // On the printed row of this block.
-                rowOverlap(band, block) > 0 &&
-                // Beside the name, not inside it.
-                (band.left >= block.right || band.right <= block.left)
-        }
-
     /** The gap between two boxes: zero when they touch or overlap. */
     private fun verticalDistance(a: Box, b: Box): Int =
         max(0, max(b.top - a.bottom, a.top - b.bottom))
-
-    /**
-     * Do two boxes stand on the same printed line?
-     *
-     * A menu prints the price of a dish beside its name, on one line of the
-     * page: the two are read as separate lines of text but they share the row
-     * they are printed in. This is how much height the two share.
-     */
-    private fun rowOverlap(a: Box, b: Box): Int =
-        verticalOverlap(a, b)
 
     /** The empty space between two boxes, side by side. */
     private fun hgap(a: Box, b: Box): Int =
@@ -1462,18 +1224,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (commas >= 3 && n.split(' ').size >= 8) return false
         // A size marker ("M", "L", "XL") is not a dish.
         if (markerOnly(n)) return false
-        // A CJK menu that prints a name only in Latin letters prints a gloss
-        // or a romanization, not the name the traveller is looking at. The
-        // English column is built from the translated printed name.
-        if (lang in CJK_LANGUAGES) {
-            val counts = ScriptCensus.of(n)
-            val own = when (lang) {
-                "zh" -> counts.han
-                "ja" -> counts.han + counts.kana
-                else -> counts.hangul + counts.han
-            }
-            if (own == 0) return false
-        }
         return true
     }
 
@@ -1537,7 +1287,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
      * the note is made of are taken out, the words printed beside it stay.
      */
     private fun noteWords(segment: List<Token>): Set<Int> {
-        val text = textOf(segment)
+        val text = segment.joinToString(" ") { it.text }
         val lower = text.lowercase()
         val spans = mutableListOf<IntRange>()
         for (phrase in NOTE_PHRASES) {
@@ -1608,8 +1358,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         if (name.any { it.isDigit() }) return false
         val lower = name.lowercase()
         if (CJK_SECTIONS.any { it in lower }) return true
-        // A title made of two words is printed as one entry ("Primi Piatti").
-        if (lower in LATIN_SECTIONS) return true
         // Multilingual headings often have a translated English label after
         // the native-script label (e.g. 고기 Meat Selections, 主食 Main).
         if (name.any { it.code in 0x0E00..0x0E7F || it.code in 0xAC00..0xD7AF || it.code in 0x1100..0x11FF }) {
@@ -1691,21 +1439,17 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
     // ---------------- language ----------------
 
-    /**
-     * Best guess at the menu language: a census of its letters first, then
-     * the words a Latin-script page uses.
-     *
-     * Script detection used to be "a single kana renames the page Japanese".
-     * One misread glyph was then enough to hand a Chinese menu to the
-     * Japanese recognizer and the Japanese model, so its English column
-     * stayed printed in hanzi. The census asks a script to be a real share of
-     * the page before it decides the language.
-     */
-    private fun detectLanguage(page: MenuPage): String =
-        when (val script = ScriptCensus.language(page.text)) {
-            "latin" -> latinLanguage(page)
-            else -> script
+    /** Best guess at the menu language: script first, then the words it uses. */
+    private fun detectLanguage(page: MenuPage): String {
+        val text = page.text
+        return when {
+            text.any { it in 'ぁ'..'ゖ' || it in 'ゝ'..'ゟ' } -> "ja"
+            text.any { it in '가'..'힯' } -> "ko"
+            text.any { it.code in 0x0E00..0x0E7F } -> "th"
+            text.any { it in '一'..'鿿' } -> "zh"
+            else -> latinLanguage(page)
         }
+    }
 
     private fun latinLanguage(page: MenuPage): String {
         val lower = page.text.lowercase()
@@ -1921,8 +1665,7 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         return false
     }
 
-    private fun isLatin(lang: String) =
-        lang !in setOf("ja", "ko", "zh", "th", "ar", "ur", "he", "ru", "el")
+    private fun isLatin(lang: String) = lang !in setOf("ja", "ko", "zh", "th", "ar", "he", "ru", "el")
 
     /**
      * The value of a price, as a number.
@@ -1949,29 +1692,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
 
     private companion object {
         const val MAX_TRANSLATIONS = 40
-
-        /** The languages whose pages are written in CJK scripts. */
-        val CJK_LANGUAGES = setOf("zh", "ja", "ko")
-
-        /** The units that belong to one CJK language and no other. */
-        val FOREIGN_CJK_UNITS = setOf("han", "kana", "hangul")
-
-        /**
-         * How many words of the menu's own script it takes before words in
-         * another script can be read as glosses and misreads.
-         */
-        const val MIN_OWN_WORDS = 4
-
-        /**
-         * How long one scan may wait for a translation pack it does not have.
-         *
-         * The first scan in a new language downloads a ~30 MB model; a
-         * half-minute covers that on an ordinary connection, while a slower
-         * one leaves the printed names on screen and finishes the download
-         * in the background — the journal entry is re-translated the moment
-         * the pack lands.
-         */
-        const val TRANSLATION_BUDGET_MS = 30_000L
 
         /** How far a name and its price may sit apart, in pixels. */
         const val MAX_PRICE_GAP_PX = 46
@@ -2262,8 +1982,6 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
             "antipasto", "antipasti", "primo", "primi", "secondo", "secondi", "dolce", "dolci",
             "bevanda", "bevande", "vorspeise", "vorspeisen", "hauptgericht",
             "hauptgerichte", "beilage", "beilagen", "getrank", "getranke", "primi piatti",
-            "prato", "pratos", "sobremesa", "sobremesas", "petisco", "petiscos", "vinho", "vinhos",
-            "cerveja", "cervejas", "sopa", "sopas", "salada", "saladas", "principais", "couvert",
         )
 
         /** Words that make a section title: "Side orders", "Soup of the day". */
@@ -2296,8 +2014,5 @@ class LocalMenuDecoder(private val translator: PhraseTranslator) {
         val LATIN_PT = listOf("entrada", "prato", "sobremesa", "bebida", "cardápio")
         val LATIN_TR = listOf("başlangıç", "ana yemek", "tatlı", "içecek")
         val LATIN_VI = listOf("khai vị", "món chính", "món ngọt", "đồ uống")
-
-        /** The Arabic script block: Arabic, Persian and Urdu menus all live here. */
-        val ARABIC_BLOCK = 0x0600..0x06FF
     }
 }

@@ -10,7 +10,6 @@ import eat.nomad.app.ai.OrderComposer
 import eat.nomad.app.ai.ReplyInterpreter
 import eat.nomad.app.data.MenuDao
 import eat.nomad.app.data.NomadEatDatabase
-import eat.nomad.app.ocr.ArabicTextRecognizer
 import eat.nomad.app.ocr.MenuTextRecognizer
 import eat.nomad.app.speech.OrderSpeaker
 import eat.nomad.app.speech.WaiterListener
@@ -44,9 +43,6 @@ object Graph {
     val replyInterpreter = ReplyInterpreter()
     val ocr = MenuTextRecognizer()
     val phraseTranslator = PhraseTranslator()
-
-    /** Arabic-script OCR (Tesseract) — ML Kit has no Arabic model. */
-    val arabicOcr: ArabicTextRecognizer by lazy { ArabicTextRecognizer(appContext) }
 
     private var speaker: OrderSpeaker? = null
     private var listener: WaiterListener? = null

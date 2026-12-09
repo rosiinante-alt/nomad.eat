@@ -31,7 +31,7 @@ const VO = [
   ['C5', 101.6, 'That entire conversation just happened offline.'],
 
   ['D1', 107.0, 'The hackathon asks for hybrid inference. The whole policy is one line.'],
-  ['D2', 112.0, 'Turn Wi-Fi on: the same scan now answers from Firebase\'s cloud model. Cloud on a real network, Gemini Nano when there isn\'t. The badge shows which.'],
+  ['D2', 112.0, 'Turn Wi-Fi on: the exact same scan answers from Firebase\'s cloud model. Nano when it can, cloud when it must. The badge always tells you which.'],
   ['D3', 122.5, 'One gateway for every AI call: stable Nano profile, structured output, App Check, and a fallback that widens the window instead of losing your menu.'],
 
   ['E1', 133.5, 'It already reads nine real menus: Tokyo, Sevilla, Chengdu, Lahore, Cairo, Sana\'a.'],

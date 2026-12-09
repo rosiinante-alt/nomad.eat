@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -8,52 +6,35 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
-// Release signing is optional. A fresh clone must be able to build and run the
-// debug app without the author's private keystore, so the signing config is
-// only created when the values are present. Put them in local.properties
-// (git-ignored) or export them:
-//
-//   nomad.keystore=/abs/path/to/release.keystore   NOMAD_KEYSTORE
-//   nomad.keystorePassword=…                       NOMAD_KEYSTORE_PASSWORD
-//   nomad.keyAlias=…                               NOMAD_KEY_ALIAS
-//   nomad.keyPassword=…                            NOMAD_KEY_PASSWORD
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
-fun signingValue(property: String, env: String): String? =
-    (localProperties.getProperty(property) ?: System.getenv(env))?.takeIf { it.isNotBlank() }
-
-val releaseStorePath = signingValue("nomad.keystore", "NOMAD_KEYSTORE")
-val releaseSigningAvailable = releaseStorePath != null && file(releaseStorePath).exists()
-
 android {
-    namespace = "eat.nomad.app"
+    namespace = "eat.nomad.nomadddd"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "eat.nomad"
+        applicationId = "com.nomadeat.nomadddd"
         minSdk = 26   // firebase-ai-ondevice requires >= 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.2.12"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 1
+        versionName = "0.0.1"
+    }
+
+    buildTypes {
+        debug {
+        }
     }
 
     signingConfigs {
-        if (releaseSigningAvailable) {
-            create("release") {
-                storeFile = file(releaseStorePath!!)
-                storePassword = signingValue("nomad.keystorePassword", "NOMAD_KEYSTORE_PASSWORD")
-                keyAlias = signingValue("nomad.keyAlias", "NOMAD_KEY_ALIAS")
-                keyPassword = signingValue("nomad.keyPassword", "NOMAD_KEY_PASSWORD")
-            }
+        create("release") {
+            storeFile = file("/Users/rosinante/.android/nomad_release.keystore")
+            storePassword = "nomad_release"
+            keyAlias = "nomad_release"
+            keyPassword = "nomad_release"
         }
     }
 
     buildTypes {
         debug {
-            if (releaseSigningAvailable) signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("release")
         }
         release {
             isMinifyEnabled = false
@@ -61,7 +42,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (releaseSigningAvailable) signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -102,13 +83,15 @@ dependencies {
 
     // Offline OCR (Latin + CJK) and offline phrase translation
     implementation(libs.camerax.core)
+    implementation("androidx.camera:camera-camera2:1.3.4")
+    implementation("androidx.camera:camera-lifecycle:1.3.4")
+    implementation("androidx.camera:camera-view:1.3.4")
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.text.recognition.japanese)
     implementation(libs.mlkit.text.recognition.korean)
     implementation(libs.mlkit.text.recognition.chinese)
-    // ML Kit has no Arabic model: Tesseract reads Arabic-script menus offline.
-    implementation(libs.tesseract4android)
     implementation(libs.mlkit.translate)
+    implementation("com.google.mlkit:language-id:17.0.6")
 
     // Firebase AI Logic — hybrid (on-device Gemini Nano + cloud fallback)
     implementation(libs.firebase.ai)
@@ -122,8 +105,6 @@ dependencies {
     implementation(libs.androidx.exifinterface)
 
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.runner)
 }
 
 tasks.withType<Test>().configureEach {

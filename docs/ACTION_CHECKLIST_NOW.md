@@ -231,7 +231,7 @@ Once Hyperframes is built:
 ### 8. Submit on Devpost (5 min)
 1. Go to your Devpost project page
 2. Paste YouTube link in video field
-3. Paste GitHub link (https://github.com/rosiinante-alt/nomad.eat)
+3. Paste GitHub link (https://github.com/rosinante-alt/nomayd)
 4. Add submission description (Part F sample)
 5. Click "Submit"
 

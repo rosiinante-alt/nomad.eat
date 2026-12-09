@@ -285,7 +285,7 @@ Firebase.ai(backend = GenerativeBackend.googleAI())
 **Call to action (bottom, 2:50–2:55):**
 - nomad.eat wordmark
 - "Open source. Apache 2.0."
-- GitHub link (small, legible): `github.com/rosiinante-alt/nomad.eat`
+- GitHub link (small, legible): `github.com/rosinante-alt/nomayd`
 - "**Built with Firebase AI Logic**" (prominent)
 - "#BuildHybridAI" hashtag
 

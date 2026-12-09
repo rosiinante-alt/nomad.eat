@@ -1,0 +1,30 @@
+Bundling 6%
+Bundling 24%
+Bundling 37%
+Bundling 60%
+Bundling 69%
+Bundling 74%
+Bundling 80%
+Bundling 85%
+Bundling 90%
+Bundling 95%
+Bundling 100%
+Getting compositions
+Getting compositions
+Composition          Master
+Codec                h264
+Output               out/nomad-eat-hyperframes.mp4
+Concurrency          5x
+Rendered 0/5250
+Rendered 1/5250, time remaining: 43m 33s
+Rendered 2/5250, time remaining: 45m 4s
+
+Error: Error while downloading http://localhost:3001/vo/sentences/A1.wav: Error: Received a status code of 404 while downloading file http://localhost:3001/vo/sentences/A1.wav.
+The response body was:
+---
+{"statusCode":404,"message":"The requested path (/var/folders/12/019bz6gx5x7cswh601lb1rzw0000gn/T/remotion-webpack-bundle-ffALss/vo/sentences/A1.wav) could not be found"}
+---
+    at readFile (/Users/rosinante/.t3/projects/nomad.eat/video/remotion/node_modules/@remotion/renderer/dist/assets/read-file.js:59:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at /Users/rosinante/.t3/projects/nomad.eat/video/remotion/node_modules/@remotion/renderer/dist/render-frame-with-option-to-reject.js:136:21
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)

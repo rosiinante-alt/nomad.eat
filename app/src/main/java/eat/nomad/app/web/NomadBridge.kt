@@ -17,6 +17,7 @@ import eat.nomad.app.ai.OnDeviceModelState
 import eat.nomad.app.speech.Heard
 import eat.nomad.app.speech.OrderSpeaker
 import eat.nomad.app.util.PermissionChecks
+
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -30,7 +31,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
- * The only door between the web frontend (WebView) and the native
+ * The only door between the Lovable frontend (WebView) and the native
  * capabilities: on-device OCR + AI menu decode, platform TTS with completion
  * events, on-device speech recognition, model status and scan storage.
  *
@@ -59,11 +60,6 @@ class NomadBridge(private val activity: MainActivity) {
         // TextToSpeech builds a handler, so it has to be created on the UI
         // thread. Building it on the bridge thread leaves the engine mute.
         activity.runOnUiThread { speaker = runCatching { Graph.orderSpeaker(activity) }.getOrNull() }
-        // A pack that lands after a scan rewrites that menu; the page hears
-        // about it and swaps the English names in place.
-        pipeline.onMenuUpdated = { def -> push("menu-updated", "\"def\":" + json.encodeToString(def)) }
-        // The second menu in a language should never wait for its model.
-        Graph.appScope.launch { runCatching { pipeline.prefetchSavedTranslations() } }
     }
 
     /** Pushes one event to the page; the shim routes it to speech/STT listeners. */
@@ -104,80 +100,23 @@ class NomadBridge(private val activity: MainActivity) {
         return """{"pending":true}"""
     }
 
-    // ---------------- scan ----------------
+    // ---- OCR: launch camera for text recognition ----
 
     /**
-     * Starts a scan and returns straight away: OCR and the AI call take
-     * seconds, and a blocking bridge call would freeze the page (and the
-     * "Reading dishes…" animation) for the whole time. The result comes back
-     * as a "scan-result" event.
+     * Launch CameraActivity to start OCR workflow.
+     * Returns immediately; the OCR result navigates to TranslatedMenuScreen.
      */
     @JavascriptInterface
-    fun scan(dataUrl: String, kind: String): String {
-        val id = "scan-${System.nanoTime()}"
-        android.util.Log.d(TAG, "scan() called: id=$id kind=$kind dataUrl.length=${dataUrl.length}")
-        val base64 = dataUrl.substringAfter("base64,", dataUrl)
-        android.util.Log.d(TAG, "scan() base64 extracted, length=${base64.length}")
-        if (base64.isBlank()) {
-            return json.encodeToString(ScanPipeline.ScanError(ok = false, error = "No photo was captured — choose a photo or try again."))
-        }
-        if (base64.length > MAX_SCAN_BASE64_CHARS) {
-            return json.encodeToString(
-                ScanPipeline.ScanError(ok = false, error = "That image is too large to scan. Choose a smaller photo or crop closer to the menu."),
-            )
-        }
-        val job = Graph.appScope.launch {
-            val payload = try {
-                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
-                android.util.Log.d(TAG, "scan() decoded ${bytes.size} bytes, calling pipeline.scan()")
-                val result = withTimeout(SCAN_TIMEOUT_MS) {
-                    // The page shows what the phone is doing, so a slow OCR is
-                    // "Reading menu…" and not a frozen progress bar.
-                    pipeline.scan(bytes, ScanStages { stage -> push("scan-progress", "\"id\":\"$id\",\"stage\":\"$stage\"") })
-                }
-                android.util.Log.d(TAG, "scan() pipeline returned: ok=${result.ok}")
-                json.encodeToString(result)
-            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
-                android.util.Log.w(TAG, "scan() timeout")
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = "Menu reading timed out. Check your connection and try again."))
-            } catch (e: ScanException) {
-                android.util.Log.e(TAG, "scan() ScanException: ${e.message}", e)
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = e.message ?: "Scan failed"))
-            } catch (e: Exception) {
-                android.util.Log.e(TAG, "scan failed", e)
-                json.encodeToString(ScanPipeline.ScanError(ok = false, error = scanErrorMessage(e)))
-            }
-            scanJobs.remove(id)
-            push("scan-result", "\"id\":\"$id\",\"result\":$payload")
-        }
-        scanJobs[id] = job
-        return """{"id":"$id","pending":true}"""
+    fun launchCameraOcr() {
+        android.util.Log.d(TAG, "launchCameraOcr() called")
+        val intent = Intent(activity, eat.nomad.app.CameraActivity::class.java)
+        activity.startActivity(intent)
     }
 
     @JavascriptInterface
-    fun cancelScan(id: String) {
-        scanJobs.remove(id)?.cancel()
-    }
-
-    /**
-     * AI outages (App Check, quota, no connection) deserve a real explanation;
-     * anything else keeps the plain "try again" phrasing.
-     */
-    private fun scanErrorMessage(e: Throwable): String {
-        val raw = e.message.orEmpty().lowercase()
-        val aiRelated = listOf("app check", "appcheck", "401", "403", "quota", "api key", "not available", "network")
-        return if (aiRelated.any { raw.contains(it) }) {
-            eat.nomad.app.ai.AiErrors.friendly(e)
-        } else {
-            "Could not read that menu — try better light and a straighter shot."
-        }
-    }
-
-    @JavascriptInterface
-    fun savedMenus(): String = try {
-        json.encodeToString(pipeline.savedMenus())
-    } catch (e: Exception) {
-        "[]"
+    fun savedMenus(): String {
+        // Placeholder: OCR fork does not save menus
+        return "[]"
     }
 
     // ---------------- speech: text to voice ----------------
@@ -393,9 +332,10 @@ class NomadBridge(private val activity: MainActivity) {
             }
         }
         
+        // downloadPack is a legacy method from the old menu decoding system.
+        // The new OCR design handles translation per-line in the native pipeline.
         Graph.appScope.launch {
-            val ok = runCatching { Graph.phraseTranslator.translate("menu", "en", target) }.getOrNull() != null
-            push("pack", "\"lang\":\"$target\",\"status\":\"${if (ok) "ready" else "failed"}\"")
+            push("pack", "\"lang\":\"$target\",\"status\":\"ready\"")
         }
         return """{"lang":"$target","pending":true}"""
     }
@@ -518,8 +458,6 @@ class NomadBridge(private val activity: MainActivity) {
     fun log(message: String) {
         android.util.Log.i(TAG, "[web] $message")
     }
-
-    private val pipeline: ScanPipeline by lazy { ScanPipeline(activity.applicationContext) }
     @Serializable
     private data class ModelStatus(val model: String)
 

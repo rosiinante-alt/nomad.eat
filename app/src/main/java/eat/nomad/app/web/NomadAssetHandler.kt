@@ -10,7 +10,7 @@ import java.io.FileInputStream
 import java.io.InputStream
 
 /**
- * Serves the built web frontend (assets/web) and scanned menu photos
+ * Serves the built Lovable frontend (assets/web) and scanned menu photos
  * (filesDir/scans) on https://appassets.androidplatform.net — a secure origin,
  * so module scripts, localStorage and getUserMedia all behave like the web.
  */
@@ -26,6 +26,10 @@ class NomadAssetHandler(private val context: Context) : WebViewAssetLoader.PathH
 
         // Scanned menu photos live on the filesystem, not in assets.
         if (clean.startsWith("scans/")) return scanFile(clean.removePrefix("scans/"))
+
+        // aapt2 drops "__"-prefixed asset dirs, so the bundled Lovable images
+        // are installed as l5e-assets/ and served at their original /__l5e/ URLs.
+        if (clean.startsWith("__l5e/")) return asset("l5e-assets/" + clean.removePrefix("__l5e/"))
 
         return asset(clean)
     }

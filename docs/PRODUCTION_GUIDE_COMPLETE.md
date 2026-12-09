@@ -516,7 +516,7 @@ Read naturally at ~150 wpm with intentional pauses. Total: ~310 words, ~124 seco
 3. **Text (stacked below wordmark):**
    - "Open source. Apache 2.0." (16pt, gold, bold)
    - "nomad.eat" (20pt, gold, bold, with emoji icon 🍽️)
-   - GitHub link: `github.com/rosiinante-alt/nomad.eat` (14pt, light gray, underlined)
+   - GitHub link: `github.com/rosinante-alt/nomayd` (14pt, light gray, underlined)
    - **"Built with Firebase AI Logic"** (18pt, gold, bold) — prominent
    - "#BuildHybridAI" (14pt, light gray, hashtag style)
 4. **Animation:** Cards fade out, end card fades in (0.5s cross-fade)
@@ -646,7 +646,7 @@ Read naturally at ~150 wpm with intentional pauses. Total: ~310 words, ~124 seco
      
      Built with Firebase AI Logic for the #BuildHybridAI hackathon.
      
-     GitHub: https://github.com/rosiinante-alt/nomad.eat
+     GitHub: https://github.com/rosinante-alt/nomayd
      Open source, Apache 2.0.
      
      Features:
@@ -791,7 +791,7 @@ App Check secures all calls. Nano is instant, private. Cloud is fallback insuran
 
 ## Open Source
 Apache 2.0. Fork it, improve it, deploy it.
-https://github.com/rosiinante-alt/nomad.eat
+https://github.com/rosinante-alt/nomayd
 
 ## Watch It
 [YouTube link here]
